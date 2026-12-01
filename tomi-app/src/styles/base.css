@@ -1,0 +1,82 @@
+/* tokens, reset, canvas, device frame */
+:root{
+  /* --acc is the face theme's main colour, rewritten by setTheme(); this is the first paint */
+  --acc:#35f2d3;
+  /* the screen behind the face — SCREEN_BG in core/grid.ts paints the same colour */
+  --screen:#110f14;
+  --plastic:#211d26;
+  --bg:var(--plastic);
+  --surface:#1c1920;
+  --surface-2:#2c2731;
+  --surface-3:#342e3a;
+  --well:#141117;
+  --line:rgba(255,255,255,.07);
+  --line-2:rgba(255,255,255,.12);
+  --ink:#f3ede4;
+  --ink-2:#aba2ae;
+  --ink-3:#9a919d;
+  --butter:#ffd66e;
+  --butter-2:#ffde85;
+  --sage:#8fc3a0;
+  --cream:#eee7dc;
+  --on-light:#24202b;
+  --danger:#f0806e;
+  /* accent mixed toward ink so dark themes (COBALT, CRIMSON) stay readable as text */
+  --acc-ink:color-mix(in oklab,var(--acc) 72%,var(--ink));
+  --acc-soft:color-mix(in oklab,var(--acc) 18%,transparent);
+  --acc-line:color-mix(in oklab,var(--acc) 42%,transparent);
+  --r-s:11px;--r-m:15px;--r-l:22px;--r-xl:30px;--r-pill:999px;
+  /* bezel width: the frame round the screen */
+  --bz:12px;
+  /* viewport-fit=cover hands the notch and the home indicator to the page; chrome keeps out */
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);
+  --sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
+  /* keycap: lit top edge, pressed-in lower lip, soft drop */
+  --kc:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -3px 0 rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.75);
+  --kc-lit:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(120,80,0,.22),0 10px 20px -12px rgba(0,0,0,.9);
+  --kc-cream:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.14),0 5px 10px -5px rgba(0,0,0,.8);
+  --recess:inset 0 2px 5px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.04);
+  --card:inset 0 1px 0 rgba(255,255,255,.05),0 10px 20px -14px rgba(0,0,0,.8);
+  --shadow:0 30px 60px -20px rgba(0,0,0,.8);
+  --ease:cubic-bezier(.22,1,.36,1);
+  /* a damped spring, ~11% overshoot; the sheet's GSAP tween uses back.out for the same feel */
+  --spring:linear(0,.24 7%,.69 16%,1.04 26%,1.11 32%,1.09 38%,1.02 47%,.99 56%,1 75%,1);
+  --font-ui:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* Latin, Cyrillic and digits; other scripts fall back to the system monospace */
+  --font-pix:"Pixelify Sans",ui-monospace,monospace;
+  /* a static 160px tile, rasterised once */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .5 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+}
+@media (max-width:640px){:root{--bz:6px}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,textarea{font-family:inherit}
+/* the grid paints its own screen colour; this only shows before the first frame */
+#cvGrid{position:fixed;inset:0;width:100vw;height:100dvh;display:block;background:var(--screen)}
+/* an iOS keyboard is up: the body follows the visual viewport and every fixed child with it
+   (core/viewport.ts); the keys cover the home indicator, so its inset is not kept clear */
+html.kb{--sab:0px}
+html.kb body{position:fixed;left:0;top:0;width:100%;height:var(--vvh);transform:translateY(var(--vvt,0px))}
+html.kb #cvGrid{height:100%}
+
+/* The device frame is an overlay, never a resize: the 480x270 scene keeps the whole
+   viewport and only its outer edge goes under the plastic. The outer spread paints the
+   frame, the inset shadows sink the screen into it. Static, so it is rasterised once. */
+#bezel{position:fixed;inset:var(--bz);border-radius:var(--r-xl);pointer-events:none;z-index:10;
+  box-shadow:0 0 0 calc(var(--bz) + 40px) var(--plastic),inset 0 3px 12px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.5),0 1px 0 1px rgba(255,255,255,.05),inset 0 0 120px rgba(0,0,0,.45)}
+@media (max-width:640px){#bezel{border-radius:24px}}
+
+/* read by assistive tech, never painted */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glyph{width:15px;height:15px;flex:none}
+
+/* reduced motion is a still, complete UI: nothing travels, state changes land at once */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+}

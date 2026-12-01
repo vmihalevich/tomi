@@ -1,0 +1,24 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: tomi-db
+    environment:
+      POSTGRES_USER: tomi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tomi}
+      POSTGRES_DB: tomi
+    ports:
+      # 5433 on the host: a local Postgres may already own 5432. Overridable because
+      # 5433 is not private either — another project's container can hold it, and then
+      # `db:up` dies with "port is already allocated". Set DB_PORT in .env (docker
+      # compose reads it from this directory) and point DATABASE_URL at the same number.
+      - '${DB_PORT:-5433}:5432'
+    volumes:
+      - tomi-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tomi -d tomi']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  tomi-pgdata:

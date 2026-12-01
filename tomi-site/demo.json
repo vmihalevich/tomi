@@ -1,0 +1,52 @@
+{
+  "_note": "What scripts/capture-demo.mjs records from the running app, and what build.mjs expects to find under assets/demo/. Crops are CSS pixels of a 1280x720 app viewport captured at 2x. Hero expressions must be listed in the app's catalogue order, rotated to start wherever the loop should start: ?emocycle walks them in that order and the capture refuses anything else.",
+  "viewport": { "width": 1280, "height": 720, "scale": 2 },
+  "crops": {
+    "screen": { "x": 384, "y": 156, "w": 512, "h": 288, "out": [640, 360] },
+    "scene": { "x": 300, "y": 150, "w": 680, "h": 383, "out": [400, 225] },
+    "scene-top": { "x": 300, "y": 96, "w": 680, "h": 383, "out": [400, 225] },
+    "sticker": { "x": 440, "y": 174, "w": 400, "h": 275, "out": [200, 138] },
+    "shell": { "x": 190, "y": 45, "w": 900, "h": 506, "out": [640, 360] }
+  },
+  "hero": {
+    "ms": 2200,
+    "expressions": ["HAPPY", "LOVE", "SURPRISED", "WINK", "DIZZY", "SLEEPY", "SINGING"],
+    "themes": ["NEON", "SAKURA", "AMBER", "COBALT"],
+    "crop": "screen",
+    "size": [800, 450],
+    "crf": 27
+  },
+  "stills": [
+    { "id": "scene-writing", "crop": "scene", "query": "?emocycle&choreo=quill_letter", "at": 6.4 },
+    { "id": "scene-reading", "crop": "scene", "query": "?emocycle&choreo=read_book", "at": 7.0 },
+    { "id": "scene-coffee", "crop": "scene", "query": "?emocycle&choreo=coffee_break", "at": 7.7 },
+    { "id": "scene-asleep", "crop": "scene-top", "query": "?emocycle&choreo=bedtime", "at": 8.4 },
+
+    { "id": "look-NEON", "crop": "screen", "pose": "CURIOUS", "theme": "NEON" },
+    { "id": "look-AMBER", "crop": "screen", "pose": "CURIOUS", "theme": "AMBER" },
+    { "id": "look-MATRIX", "crop": "screen", "pose": "CURIOUS", "theme": "MATRIX" },
+    { "id": "look-ICE", "crop": "screen", "pose": "CURIOUS", "theme": "ICE" },
+    { "id": "look-SAKURA", "crop": "screen", "pose": "CURIOUS", "theme": "SAKURA" },
+    { "id": "look-COBALT", "crop": "screen", "pose": "CURIOUS", "theme": "COBALT" },
+    { "id": "look-CRIMSON", "crop": "screen", "pose": "CURIOUS", "theme": "CRIMSON" },
+    { "id": "look-SKY", "crop": "screen", "pose": "CURIOUS", "theme": "SKY" },
+    { "id": "look-VIOLET", "crop": "screen", "pose": "CURIOUS", "theme": "VIOLET" },
+
+    { "id": "shell-cat", "crop": "shell", "pose": "HAPPY", "theme": "SAKURA", "head": "cat" },
+    { "id": "shell-fox", "crop": "shell", "pose": "CURIOUS", "theme": "AMBER", "head": "fox" },
+    { "id": "shell-ghost", "crop": "shell", "pose": "SURPRISED", "theme": "ICE", "head": "ghost" },
+
+    { "id": "page-download", "crop": "screen", "pose": "HOPEFUL", "theme": "NEON" },
+    { "id": "page-ios", "crop": "screen", "pose": "CURIOUS", "theme": "NEON" },
+    { "id": "page-android", "crop": "screen", "pose": "DETERMINED", "theme": "MATRIX" },
+    { "id": "page-windows", "crop": "screen", "pose": "FOCUSED", "theme": "COBALT" },
+    { "id": "page-mac", "crop": "screen", "pose": "PLEASED", "theme": "VIOLET" },
+
+    { "id": "sticker-HAPPY", "crop": "sticker", "pose": "HAPPY" },
+    { "id": "sticker-LOVE", "crop": "sticker", "pose": "LOVE" },
+    { "id": "sticker-SLEEPY", "crop": "sticker", "pose": "SLEEPY" },
+    { "id": "sticker-SURPRISED", "crop": "sticker", "pose": "SURPRISED" },
+    { "id": "sticker-WINK", "crop": "sticker", "pose": "WINK" },
+    { "id": "sticker-STARSTRUCK", "crop": "sticker", "pose": "STARSTRUCK" }
+  ]
+}

@@ -1,0 +1,15 @@
+# Keep the PWA build context small + reproducible. Without this, `COPY . .`
+# overwrites the node_modules that `npm install` just built for the image with
+# whatever the host has.
+node_modules
+dist
+dev-dist
+.git
+.DS_Store
+.idea
+.vscode
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

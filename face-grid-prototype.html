@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tomi — Pixel Companion</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Fira+Code:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=PT+Mono&family=Press+Start+2P&family=Roboto+Mono:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600;700&family=Ubuntu+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{--acc:#35f2d3;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{background:#000;color:#fff;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+  #cvGrid{position:fixed;inset:0;width:100vw;height:100dvh;display:block;background:#000}
+
+  /* HUD corner accents (per Tamagoci InputArea) */
+  .hud{position:absolute;width:8px;height:8px;pointer-events:none;color:rgba(255,255,255,.3);transition:color .25s;z-index:2}
+  .hud.tl{top:0;left:0;border-top:1px solid;border-left:1px solid}
+  .hud.tr{top:0;right:0;border-top:1px solid;border-right:1px solid}
+  .hud.bl{bottom:0;left:0;border-bottom:1px solid;border-left:1px solid}
+  .hud.br{bottom:0;right:0;border-bottom:1px solid;border-right:1px solid}
+
+  /* corner buttons (plain sharp squares) */
+  .corner{position:fixed;top:14px;width:42px;height:42px;border-radius:0;cursor:pointer;z-index:20;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);font:700 14px/1 "JetBrains Mono",monospace;opacity:.35;transition:opacity .3s}
+  .corner:hover,.corner:active{opacity:1}
+  #btnDbg{display:none}
+  #btnDbg.rev{display:flex}
+  #btnDbg{left:16px;letter-spacing:1px;color:#4ade80;border:1px solid rgba(34,197,94,.55);background:rgba(14,42,24,.55)}
+  #btnDbg:hover{border-color:#4ade80;box-shadow:0 0 12px rgba(34,197,94,.2)}
+  #btnCfg{right:16px;color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);background:rgba(10,14,15,.6)}
+  #btnCfg:hover{border-color:var(--acc);color:#fff}
+  #btnCfg svg{width:18px;height:18px;stroke:currentColor}
+
+  /* command input (sharp HUD style) */
+  #status{position:fixed;left:0;right:0;bottom:136px;text-align:center;font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.45);z-index:20;pointer-events:none;text-transform:uppercase}
+  /* input dock: quick-reply / command section slides out OF the message panel */
+  #dock{position:fixed;left:16px;right:16px;bottom:16px;max-width:700px;margin:0 auto;z-index:20}
+  #qbar{display:flex;flex-wrap:wrap;gap:6px;background:rgba(9,12,13,.88);border:1px solid rgba(255,255,255,.14);border-bottom:none;backdrop-filter:blur(8px);padding:0 6px;max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease,opacity .25s ease,padding .3s ease}
+  #qbar.on{max-height:170px;opacity:1;padding:6px}
+  #qbar button{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);color:#fff;font:600 12px/1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:12px 8px;cursor:pointer}
+  #qbar button:hover{border-color:var(--acc);color:var(--acc)}
+  /* slash-command list mode: one per line, description on the right, scroll after 120px */
+  #qbar.cmdlist{display:block}
+  #qbar.cmdlist.on{max-height:120px;overflow-y:auto;padding:2px 4px}
+  #qbar.cmdlist button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.07);padding:8px;text-align:left;text-transform:none;letter-spacing:0}
+  #qbar.cmdlist button .c{color:var(--acc);font-weight:700;flex:none;min-width:96px}
+  #qbar.cmdlist button .d{color:rgba(255,255,255,.45);font-weight:400;flex:1;font-size:11px}
+  #qbar.cmdlist button:hover{background:rgba(255,255,255,.06);color:#fff}
+  #chatForm{position:relative;display:flex;align-items:center;background:rgba(9,12,13,.85);border:1px solid rgba(255,255,255,.14);border-radius:0;backdrop-filter:blur(10px);padding:5px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  #chatForm:focus-within .hud{color:var(--acc)}
+  /* chamfer border segments — continue the outline along the clipped corners */
+  .cham{position:absolute;height:1px;width:16px;background:rgba(255,255,255,.14);pointer-events:none;z-index:2;transition:background .25s}
+  .cham.tl{left:-2.5px;top:5px;transform:rotate(-45deg)}
+  .cham.br{right:-2.5px;bottom:5px;transform:rotate(-45deg)}
+  #chatForm:focus-within .cham{background:var(--acc)}
+  #chatInput{flex:1;min-width:0;background:none;border:none;outline:none;color:#fff;font:500 14px/1 var(--chatFont,"JetBrains Mono",monospace);letter-spacing:1.5px;padding:15px 8px 15px 14px;text-transform:uppercase}
+  #chatInput::placeholder{color:rgba(255,255,255,.3)}
+  #chatForm button{background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0}
+  #chatForm button:hover{color:#fff;background:rgba(255,255,255,.1)}
+  #micBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}
+  #micBtn .diamond{display:none;width:8px;height:8px;background:#ef4444;transform:rotate(45deg)}
+  #chatForm.listening #micBtn svg{display:none}
+  #chatForm.listening #micBtn .diamond{display:block;animation:pulse .9s infinite}
+  #sendBtn{display:none;border:1px solid rgba(255,255,255,.8);color:#fff;margin-left:4px}
+  #chatForm.has-text #sendBtn{display:flex}
+  #sendBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+  #sendBtn:hover{background:#fff;color:#000}
+  #sendBtn:disabled{opacity:.3;cursor:default}
+  @keyframes pulse{50%{opacity:.4}}
+  #voiceDot{position:fixed;left:50%;bottom:26px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc);z-index:20;display:none;animation:pulse 1.1s infinite;box-shadow:0 0 18px var(--acc)}
+  #voiceDot.on{display:block}
+
+  /* ===== SYS_CONFIG — bottom half panel ===== */
+  #cfg{position:fixed;left:0;right:0;bottom:0;height:50dvh;background:#000;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;z-index:40;transform:translateY(102%);box-shadow:0 -20px 60px rgba(0,0,0,.7)}
+  #cfg .crt{position:absolute;inset:0;pointer-events:none;opacity:.05;background:linear-gradient(rgba(18,16,16,0) 50%,rgba(0,0,0,.25) 50%);background-size:100% 2px;z-index:0}
+  .ca{position:absolute;width:11px;height:11px;z-index:5;pointer-events:none}
+  .ca.tl{top:2px;left:2px;border-top:2px solid;border-left:2px solid}
+  .ca.tr{top:2px;right:2px;border-top:2px solid;border-right:2px solid}
+  .ca.bl{bottom:2px;left:2px;border-bottom:2px solid;border-left:2px solid}
+  .ca.br{bottom:2px;right:2px;border-bottom:2px solid;border-right:2px solid}
+  #cfg>.ca{color:var(--acc);opacity:.6}
+  #cfgHead{position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);user-select:none;flex:none}
+  #cfgHead .tt{display:flex;align-items:center;gap:11px;font-size:12px;font-weight:700;letter-spacing:.2em}
+  #cfgHead .dot{width:8px;height:8px;background:var(--acc);animation:pulse 1.4s infinite}
+  #cfgClose,#cfgFull{background:none;border:1px solid transparent;color:rgba(255,255,255,.5);font:inherit;font-size:11px;padding:4px 8px;cursor:pointer}
+  #cfgClose:hover{color:#ef4444;border-color:rgba(127,29,29,.8);background:rgba(255,255,255,.05)}
+  #cfgFull:hover{color:var(--acc);border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.05)}
+  #cfgTabs{position:relative;z-index:10;display:flex;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.1);background:#000;flex:none;scrollbar-width:none}
+  #cfgTabs::-webkit-scrollbar{display:none}
+  #cfgTabs button{flex:1 0 auto;padding:12px 14px;background:none;border:none;color:#52525b;font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;position:relative;white-space:nowrap}
+  #cfgTabs button:hover{color:#fff}
+  #cfgTabs button.on{color:var(--acc);background:rgba(255,255,255,.05)}
+  #cfgTabs button.on::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--acc)}
+  #cfgBody{position:relative;z-index:10;overflow-y:auto;background:rgba(0,0,0,.5);padding:18px 18px calc(18px + env(safe-area-inset-bottom));flex:1}
+  .cpane{display:none;flex-direction:column;gap:20px;max-width:640px;margin:0 auto}
+  .cpane.on{display:flex}
+  .glabel{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.4);padding-left:4px;margin-bottom:5px;display:block}
+  .gs-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .gs-grid.c3{grid-template-columns:1fr 1fr 1fr}
+  .gs-grid button{position:relative;padding:13px 6px;background:rgba(255,255,255,.05);border:none;color:rgba(255,255,255,.5);font:700 10px/1.4 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .gs-grid button:hover{background:rgba(255,255,255,.1);color:#fff}
+  .gs-grid button.sel{background:var(--acc);color:#000}
+  .gs-grid button small{font-size:8px;opacity:.7;font-weight:400;text-transform:none;letter-spacing:0}
+  .gs-grid button .ca{color:#000;opacity:0}
+  .gs-grid button.sel .ca{opacity:1}
+  .tgl{position:relative;display:flex;align-items:center;justify-content:space-between;padding:13px 12px;border:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.05);cursor:pointer;user-select:none}
+  .tgl:hover{background:rgba(255,255,255,.1)}
+  .tgl span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .tgl:hover span{color:#fff}
+  .tgl .tr{width:32px;height:16px;border:1px solid rgba(255,255,255,.2);position:relative;flex:none}
+  .tgl .th{position:absolute;top:0;left:0;width:15px;height:14px;background:#666;transition:all .18s}
+  .tgl.on .tr{border-color:var(--acc)}
+  .tgl.on .th{left:15px;background:var(--acc)}
+  .rng{padding:13px 12px;border:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.05)}
+  .rng .top{display:flex;justify-content:space-between;margin-bottom:9px}
+  .rng .top span:first-child{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .rng .top span:last-child{font-size:10px;color:var(--acc);font-weight:700}
+  .rng input{width:100%;height:3px;appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.2);outline:none;cursor:pointer}
+  .rng input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;border-radius:0;background:var(--acc)}
+  .rng input::-moz-range-thumb{width:14px;height:14px;border-radius:0;background:var(--acc);border:none}
+  .pal{padding:13px 12px;border:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.05)}
+  .pal .glabel{color:var(--acc);padding-left:0}
+  .pal .sws{display:flex;flex-wrap:wrap;gap:11px;margin-top:8px}
+  .pal .sw{width:30px;height:30px;position:relative;cursor:pointer;border:1px solid rgba(255,255,255,.2);flex:none}
+  .pal .sw.sel{outline:2px solid #fff;outline-offset:2px}
+  .pal .rb{background:linear-gradient(135deg,#ef4444,#22c55e,#3b82f6)}
+  .pal .rb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .cinp{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff;font:500 12px/1.4 "JetBrains Mono",monospace;padding:11px 12px;outline:none}
+  .cinp:focus{border-color:var(--acc)}
+  textarea.cinp{height:74px;resize:none}
+  .cnote{font-size:10px;color:rgba(255,255,255,.35);line-height:1.5}
+  .reset{width:100%;padding:13px;background:none;border:1px solid rgba(127,29,29,.35);color:#b91c1c;font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+  .reset:hover{background:rgba(239,68,68,.1);border-color:#ef4444}
+
+  /* ===== DEBUG CLI ===== */
+  #dbg{position:fixed;width:322px;z-index:70;display:none;flex-direction:column;background:rgba(0,0,0,.95);backdrop-filter:blur(8px);border:1px solid rgba(34,197,94,.3);color:#22c55e;font-size:12px;box-shadow:0 0 20px rgba(0,255,0,.1);touch-action:none}
+  #dbg.open{display:flex}
+  #dbg,#dbg *{font-family:"JetBrains Mono",ui-monospace,monospace}
+  #dbgHead{background:rgba(20,83,45,.2);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;user-select:none;border-bottom:1px solid rgba(34,197,94,.3);flex:none}
+  #dbgHead:hover{background:rgba(20,83,45,.3)}
+  #dbgHead .tt{font-weight:700;letter-spacing:.2em;text-transform:uppercase;cursor:move;flex:1;padding-left:4px;font-size:12px}
+  #dbgHead .wbtns{display:flex;gap:8px;padding-right:4px}
+  #dbgHead .wbtns button{width:12px;height:12px;padding:0;cursor:pointer}
+  #dbgMin{background:none;border:1px solid #22c55e}
+  #dbgMin:hover{background:rgba(34,197,94,.2)}
+  #dbgX{background:#22c55e;border:none;box-shadow:0 0 5px rgba(0,255,0,.5)}
+  #dbgX:hover{background:#4ade80}
+  #dbgTabs{display:flex;border-bottom:1px solid rgba(34,197,94,.2);background:rgba(0,0,0,.4);flex:none}
+  #dbgTabs button{flex:1;padding:8px 0;background:none;border:none;color:#166534;font:700 10px/1 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;position:relative}
+  #dbgTabs button:hover{background:rgba(34,197,94,.1)}
+  #dbgTabs button.on{color:#4ade80;background:rgba(34,197,94,.1)}
+  #dbgTabs button.on::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:#22c55e}
+  #dbgSearch{padding:8px;border-bottom:1px solid rgba(34,197,94,.2);background:rgba(0,0,0,.2);flex:none;position:relative}
+  #dbgSearch .pfx{position:absolute;left:16px;top:14px;color:#15803d}
+  #dbgSearch .cur{position:absolute;right:16px;top:14px;color:#22c55e;animation:pulse 1s infinite}
+  #dbgSearch input{width:100%;background:rgba(20,83,45,.1);border:1px solid rgba(34,197,94,.3);padding:6px 24px;color:#4ade80;font:500 12px/1 "JetBrains Mono",monospace;outline:none}
+  #dbgSearch input::placeholder{color:#14532d}
+  #dbgSearch input:focus{border-color:#22c55e;background:rgba(20,83,45,.2)}
+  #dbgBody{padding:8px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0}
+  #dbgBody::-webkit-scrollbar{width:6px}
+  #dbgBody::-webkit-scrollbar-thumb{background:#14532d}
+  .dopt{display:flex;align-items:center;padding:8px;border:1px solid rgba(34,197,94,.1);background:rgba(34,197,94,.05);cursor:pointer;margin-bottom:4px;font-size:10px;font-weight:700;opacity:.75;letter-spacing:.05em}
+  .dopt:hover{background:rgba(34,197,94,.1);opacity:1}
+  .dcard{padding:12px;border:1px solid rgba(34,197,94,.2);background:rgba(0,0,0,.4);font-size:10px;margin-top:12px}
+  .drow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(34,197,94,.1);padding:4px 0}
+  .drow .k{color:#15803d;text-transform:uppercase;letter-spacing:.05em;flex:none}
+  .drow .v{color:#4ade80;text-align:right;word-break:break-all}
+  .dsec{color:#166534;font-size:8px;font-weight:700;letter-spacing:.15em;margin:10px 0 4px}
+  .dbtns{display:flex;gap:8px;margin-top:12px}
+  .dbtns button{flex:1;padding:8px 0;background:rgba(20,83,45,.2);border:1px solid rgba(34,197,94,.3);color:#22c55e;font:700 9px/1 "JetBrains Mono",monospace;letter-spacing:.1em;cursor:pointer;text-transform:uppercase}
+  .dbtns button:hover{background:rgba(34,197,94,.2);color:#86efac}
+  .dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .dgrid2 button{padding:8px;background:none;border:1px solid rgba(34,197,94,.2);color:#16a34a;font:700 10px/1.3 "JetBrains Mono",monospace;text-transform:uppercase;text-align:left;cursor:pointer;letter-spacing:.05em}
+  .dgrid2 button:hover{border-color:#22c55e;color:#4ade80}
+  .dgrid2 button.sel{background:#22c55e;color:#000;border-color:#22c55e}
+  .dlist button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:none;border:1px solid rgba(34,197,94,.1);color:#15803d;font:700 10px/1.3 "JetBrains Mono",monospace;text-transform:uppercase;text-align:left;cursor:pointer;margin-bottom:4px;letter-spacing:.05em}
+  .dlist button:hover{border-color:rgba(34,197,94,.5);color:#4ade80}
+  .dlist button.sel{background:rgba(34,197,94,.2);border-color:#22c55e;color:#86efac}
+  .dlist button .tag{font-size:9px;opacity:.8}
+  .dlabel{font-size:9px;color:#16a34a;text-transform:uppercase;font-weight:700;letter-spacing:.05em;display:block;margin:10px 0 4px}
+  .dinp{width:100%;background:rgba(20,83,45,.1);border:1px solid rgba(34,197,94,.3);padding:6px 8px;color:#4ade80;font:500 11px/1.3 "JetBrains Mono",monospace;outline:none}
+  .dinp:focus{border-color:#22c55e}
+  textarea.dinp{height:100px;resize:none;font-size:10px}
+  .dgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  #dbgResize{height:9px;background:rgba(20,83,45,.3);border-top:1px solid rgba(34,197,94,.2);cursor:ns-resize;display:flex;align-items:center;justify-content:center;flex:none}
+  #dbgResize:hover{background:rgba(34,197,94,.5)}
+  #dbgResize i{width:32px;height:2px;background:rgba(34,197,94,.4);border-radius:2px}
+  .st-ok{color:#4ade80 !important}.st-bad{color:#ef4444 !important}.st-warn{color:#eab308 !important}
+</style>
+</head>
+<body>
+<canvas id="cvGrid"></canvas>
+<button class="corner" id="btnDbg">&gt;_</button>
+<button class="corner" id="btnCfg" title="Settings">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 6h10M18 6h2M16 4v4M4 12h2M10 12h10M8 10v4M4 18h12M20 18h0M18 16v4"/></svg>
+</button>
+<div id="status"></div>
+<div id="voiceDot"></div>
+<div id="dock">
+  <div id="qbar"></div>
+  <form id="chatForm" autocomplete="off">
+    <i class="cham tl"></i><i class="cham br"></i>
+    <i class="hud tr"></i><i class="hud bl"></i>
+    <input id="chatInput" placeholder="COMMAND_INPUT_V1" maxlength="500">
+    <button type="button" id="micBtn" title="Voice input">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span class="diamond"></span>
+    </button>
+    <button id="sendBtn" type="submit" title="Send">
+      <svg viewBox="0 0 24 24"><path d="M13.5 4.5L21 12l-7.5 7.5M21 12H3"/></svg>
+    </button>
+  </form>
+</div>
+
+<div id="cfg">
+  <i class="ca tl"></i><i class="ca tr"></i><i class="ca bl"></i><i class="ca br"></i>
+  <div class="crt"></div>
+  <div id="cfgHead"><span class="tt"><span class="dot"></span>SYS_CONFIG_V5</span><span><button id="cfgFull">[ ⛶ ]</button><button id="cfgClose">[ CLOSE ]</button></span></div>
+  <div id="cfgTabs"></div>
+  <div id="cfgBody"></div>
+</div>
+
+<div id="dbg">
+  <div id="dbgHead"><span class="tt">&gt;_ DEBUG CLI [TOMI]</span><span class="wbtns"><button id="dbgMin" title="Collapse"></button><button id="dbgX" title="Close"></button></span></div>
+  <div id="dbgMain" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div id="dbgTabs"></div>
+    <div id="dbgSearch" hidden><span class="pfx">&gt;</span><input id="dbgFilter"><span class="cur">_</span></div>
+    <div id="dbgBody"></div>
+    <div id="dbgResize"><i></i></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const DPR=Math.min(2,window.devicePixelRatio||1);
+let CW=innerWidth,CH=innerHeight,CWD=CW*DPR,CHD=CH*DPR;
+const startTime=performance.now();
+const G=window.gsap||null;
+
+/* ---------- themes & colors ---------- */
+function hex2rgb(h){return{r:parseInt(h.slice(1,3),16),g:parseInt(h.slice(3,5),16),b:parseInt(h.slice(5,7),16),hex:h};}
+const THEMES={
+  'NEON':['#35f2d3','#ff6b9d'],'AMBER':['#ffb648','#ff6a4d'],'MATRIX':['#45ff70','#b9ffce'],
+  'ICE':['#d8edf6','#6fb7ff'],'SAKURA':['#ff8fb3','#35f2d3'],'COBALT':['#4d7dff','#9dd6ff'],
+  'CRIMSON':['#ff3355','#ffd24d'],'SKY':['#4dd2ff','#ff6b9d'],'VIOLET':['#b06bff','#35f2d3']
+};
+let MAIN=hex2rgb('#35f2d3'),ACC=hex2rgb('#ff6b9d');
+const C=(o,a)=>`rgba(${o.r},${o.g},${o.b},${a})`;
+const GOLD='#ffd24d',DROP='#7fd6ff';
+const EMO_GLOW={
+  'NEUTRAL':null,'CALM':null,'MELLOW':null,'SOFT':null,'HAPPY':'#ffd24d','LAUGHING':'#ffb648','EXCITED':'#ffd24d','LOVE':'#ff6b9d',
+  'SURPRISED':'#6fd9ff','THINKING':'#6fb7ff','SMUG':'#9dff6b','SKEPTICAL':'#8fa3ad','SHY':'#ff8fb3',
+  'WINK':'#ff8fb3','SAD':'#4a7dff','CRYING':'#4a7dff','SCARED':'#b06bff','ANGRY':'#ff3b3b',
+  'DIZZY':'#d06bff','SLEEPY':'#7f8cff','SLEEPING':'#5f6cff','BORED':'#8fa3ad','CONFUSED':'#6fb7ff',
+  'SMILE':'#ffd24d','CONTENT':'#7fe3c0','PROUD':'#ffd24d','CURIOUS':'#6fd9ff','PLEADING':'#b0a4ff',
+  'DETERMINED':'#ff9d4d','ANNOYED':'#8fa3ad','GRUMPY':'#c56b4d','WORRIED':'#7f9cff',
+  'ECSTATIC':'#ffd24d','GIGGLING':'#ffc04d','RELIEVED':'#7fe3c0','TIRED':'#8f9cb3','FOCUSED':'#6fb7ff',
+  'SUSPICIOUS':'#8fa3ad','MISCHIEVOUS':'#9dff6b','NERVOUS':'#e8d24d','DREAMY':'#d0a4ff','AMAZED':'#6fd9ff',
+  'CHEERFUL':'#ffd24d','TRIUMPHANT':'#ffd24d','PLAYFUL':'#9dff6b','FLIRTY':'#ff6b9d','STUNNED':'#6fd9ff',
+  'PENSIVE':'#6fb7ff','MELANCHOLY':'#5f7cd0','SOBBING':'#4a7dff','TERRIFIED':'#b06bff','FURIOUS':'#ff2b2b','SNOOZY':'#7f8cff',
+  'YAWNING':'#7f8cff','COUGHING':'#a3b3a8','COLD':'#7fd6ff','HOT':'#ff6a4d','SICK':'#9dd06b','NAUSEOUS':'#9dd06b',
+  'SINGING':'#ff8fb3','EATING':'#ffd24d','CODING':'#45ff70','SHOOTING':'#ffd24d','HIT':'#ff4d4d','PARTY':'#ff4dff','VIBING':'#b0a4ff'
+};
+
+/* ---------- settings ---------- */
+const PROVIDERS={
+  openai:{name:'OpenAI',tts:true,voices:['alloy','ash','coral','echo','fable','nova','onyx','sage','shimmer'],model:'gpt-4o-mini'},
+  anthropic:{name:'Anthropic',tts:false,model:'claude-sonnet-5'},
+  google:{name:'Gemini',tts:true,voices:['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede'],model:'gemini-2.5-flash'},
+  xai:{name:'xAI Grok',tts:false,model:'grok-4'},
+  deepseek:{name:'DeepSeek',tts:false,model:'deepseek-chat'},
+  openrouter:{name:'OpenRouter',tts:false,model:'openai/gpt-4o-mini'}
+};
+/* top-10 terminal fonts from Google Fonts (Cyrillic support prioritized) */
+const FONTS=[
+  {k:'jetbrains',n:'JetBrains Mono',f:'"JetBrains Mono"',cyr:true},
+  {k:'ibm',n:'IBM Plex Mono',f:'"IBM Plex Mono"',cyr:true},
+  {k:'fira',n:'Fira Code',f:'"Fira Code"',cyr:true},
+  {k:'roboto',n:'Roboto Mono',f:'"Roboto Mono"',cyr:true},
+  {k:'source',n:'Source Code Pro',f:'"Source Code Pro"',cyr:true},
+  {k:'ubuntu',n:'Ubuntu Mono',f:'"Ubuntu Mono"',cyr:true},
+  {k:'pt',n:'PT Mono',f:'"PT Mono"',cyr:true},
+  {k:'anon',n:'Anonymous Pro',f:'"Anonymous Pro"',cyr:true},
+  {k:'press',n:'Press Start 2P',f:'"Press Start 2P"',cyr:true,px:true},
+  {k:'vt',n:'VT323',f:'"VT323"',cyr:false,px:true}
+];
+function curFont(){return FONTS.find(x=>x.k===S.font)||FONTS[0];}
+function applyFont(){
+  const f=curFont();
+  document.documentElement.style.setProperty('--chatFont',f.f+',ui-monospace,monospace');
+  // canvas fillText never triggers webfont loading — preload latin+cyrillic subsets explicitly
+  try{
+    [400,500,600,700].forEach(w=>document.fonts.load(w+' 26px '+f.f,'AaЯя Привет 09'));
+  }catch(e){}
+}
+/* ---------- i18n (app UI + statuses; DEBUG CLI stays English) ---------- */
+const LANGS=[
+  ['en','EN','English'],['zh','ZH','中文'],['fr','FR','Français'],['de','DE','Deutsch'],['ja','JA','日本語'],
+  ['ko','KO','한국어'],['pl','PL','Polski'],['pt','PT','Português'],['ru','RU','Русский'],['es','ES','Español'],
+  ['it','IT','Italiano'],['tr','TR','Türkçe'],['uk','UK','Українська'],['hi','HI','हिन्दी'],['ar','AR','العربية']
+];
+const LANG_EN={en:'English',zh:'Chinese',fr:'French',de:'German',ja:'Japanese',ko:'Korean',pl:'Polish',pt:'Portuguese',ru:'Russian',es:'Spanish',it:'Italian',tr:'Turkish',uk:'Ukrainian',hi:'Hindi',ar:'Arabic'};
+const I18N={
+en:{tabSys:'SYSTEM',tabVis:'VISUALS',tabCol:'COLORS',tabAi:'AI',language:'LANGUAGE',fps:'FPS LIMIT',max:'MAX',morph:'MORPH SPEED',crisp:'CRISP TEXT OVERLAY',font:'FONT — INPUT & REPLIES',autoEmo:'AUTO EMOTION CYCLE',tapHint:'Double-tap the screen for voice-only mode (hides the UI, listens continuously). Double-tap again to exit.',reset:'/// FACTORY RESET ///',resetQ:'FACTORY RESET?',gridRes:'GRID RESOLUTION',off:'OFF',glow:'GLOW',gPixels:'PIXELS',gEmotion:'EMOTION',gCustom:'CUSTOM',glowColor:'GLOW COLOR',pixGeo:'PIXEL GEOMETRY',bgGrid:'BACKGROUND GRID',persist:'PHOSPHOR PERSISTENCE',filters:'DISPLAY FILTERS',theme:'THEME',pixColor:'PIXEL COLOR',standard:'STANDARD',dynamic:'DYNAMIC',byEmotion:'by emotion',activePix:'ACTIVE PIXELS',dynNote:'DYNAMIC recolors the whole display by mood: angry — red, love — pink, sad — blue…',personality:'PERSONALITY',p_default:'DEFAULT',p_friendly:'FRIENDLY',p_ironic:'IRONIC',p_cynical:'CYNICAL',p_supportive:'SUPPORTIVE',p_roast:'ROAST',about:'ABOUT YOU (ADDED TO SYSTEM PROMPT)',aboutPh:'e.g. My name is Alex, I like retro tech and cats.',voiceReplies:'VOICE REPLIES',hideText:'HIDE TEXT REPLIES (VOICE ONLY)',voice:'VOICE',noTts:'no native TTS — voice replies are disabled. Provider can be changed in DEBUG CLI → AI.',keysNote:'AI provider, API key and model are configured in DEBUG CLI → AI. Keys are stored in this browser only.',ph:'COMMAND_INPUT_V1',listening:'LISTENING...',thinking:'Tomi is thinking…',error:'Error',voiceFail:'Voice failed',aiFail:'Could not reach the AI'},
+ru:{tabSys:'СИСТЕМА',tabVis:'ВИЗУАЛ',tabCol:'ЦВЕТА',tabAi:'ИИ',language:'ЯЗЫК',fps:'ЛИМИТ FPS',max:'МАКС',morph:'СКОРОСТЬ МОРФИНГА',crisp:'ЧЁТКИЙ ТЕКСТ ПОВЕРХ СЕТКИ',font:'ШРИФТ — ВВОД И ОТВЕТЫ',autoEmo:'АВТОСМЕНА ЭМОЦИЙ',tapHint:'Двойной тап по экрану — голосовой режим (скрывает интерфейс, слушает постоянно). Повторный двойной тап — выход.',reset:'/// СБРОС НАСТРОЕК ///',resetQ:'СБРОСИТЬ НАСТРОЙКИ?',gridRes:'РАЗРЕШЕНИЕ СЕТКИ',off:'ВЫКЛ',glow:'СВЕЧЕНИЕ',gPixels:'ПИКСЕЛИ',gEmotion:'ЭМОЦИЯ',gCustom:'СВОЙ',glowColor:'ЦВЕТ СВЕЧЕНИЯ',pixGeo:'ФОРМА ПИКСЕЛЯ',bgGrid:'ПОДЛОЖКА-СЕТКА',persist:'ПОСЛЕСВЕЧЕНИЕ',filters:'ФИЛЬТРЫ ДИСПЛЕЯ',theme:'ТЕМА',pixColor:'ЦВЕТ ПИКСЕЛЕЙ',standard:'СТАНДАРТ',dynamic:'ДИНАМИКА',byEmotion:'по эмоции',activePix:'АКТИВНЫЕ ПИКСЕЛИ',dynNote:'ДИНАМИКА перекрашивает дисплей под настроение: злость — красный, влюблённость — розовый, грусть — синий…',personality:'ХАРАКТЕР',p_default:'ОБЫЧНЫЙ',p_friendly:'ДРУЖЕЛЮБНЫЙ',p_ironic:'ИРОНИЧНЫЙ',p_cynical:'ЦИНИЧНЫЙ',p_supportive:'ПОДДЕРЖИВАЮЩИЙ',p_roast:'ПОДКАЛЫВАЕТ',about:'О ТЕБЕ (ДОБАВЛЯЕТСЯ В СИСТЕМНЫЙ ПРОМПТ)',aboutPh:'Например: меня зовут Вова, люблю ретро-технику и котов.',voiceReplies:'ОЗВУЧИВАТЬ ОТВЕТЫ',hideText:'СКРЫВАТЬ ТЕКСТ (ТОЛЬКО ГОЛОС)',voice:'ГОЛОС',noTts:'нет собственной озвучки — голос отключён. Провайдер меняется в DEBUG CLI → AI.',keysNote:'Провайдер, API-ключ и модель настраиваются в DEBUG CLI → AI. Ключи хранятся только в этом браузере.',ph:'КОМАНДНЫЙ_ВВОД_V1',listening:'СЛУШАЮ...',thinking:'Томи думает…',error:'Ошибка',voiceFail:'Озвучка не сработала',aiFail:'Не удалось связаться с ИИ'},
+uk:{tabSys:'СИСТЕМА',tabVis:'ВІЗУАЛ',tabCol:'КОЛЬОРИ',tabAi:'ШІ',language:'МОВА',fps:'ЛІМІТ FPS',max:'МАКС',morph:'ШВИДКІСТЬ МОРФІНГУ',crisp:'ЧІТКИЙ ТЕКСТ ПОВЕРХ СІТКИ',font:'ШРИФТ — ВВІД І ВІДПОВІДІ',autoEmo:'АВТОЗМІНА ЕМОЦІЙ',tapHint:'Подвійний тап по екрану — голосовий режим (ховає інтерфейс, слухає постійно). Повторний подвійний тап — вихід.',reset:'/// СКИДАННЯ НАЛАШТУВАНЬ ///',resetQ:'СКИНУТИ НАЛАШТУВАННЯ?',gridRes:'РОЗДІЛЬНІСТЬ СІТКИ',off:'ВИМК',glow:'СВІТІННЯ',gPixels:'ПІКСЕЛІ',gEmotion:'ЕМОЦІЯ',gCustom:'ВЛАСНИЙ',glowColor:'КОЛІР СВІТІННЯ',pixGeo:'ФОРМА ПІКСЕЛЯ',bgGrid:'ФОНОВА СІТКА',persist:'ПІСЛЯСВІТІННЯ',filters:'ФІЛЬТРИ ДИСПЛЕЯ',theme:'ТЕМА',pixColor:'КОЛІР ПІКСЕЛІВ',standard:'СТАНДАРТ',dynamic:'ДИНАМІКА',byEmotion:'за емоцією',activePix:'АКТИВНІ ПІКСЕЛІ',dynNote:'ДИНАМІКА перефарбовує дисплей за настроєм: злість — червоний, любов — рожевий, смуток — синій…',personality:'ХАРАКТЕР',p_default:'ЗВИЧАЙНИЙ',p_friendly:'ДРУЖНІЙ',p_ironic:'ІРОНІЧНИЙ',p_cynical:'ЦИНІЧНИЙ',p_supportive:'ПІДТРИМУЄ',p_roast:'КЕПКУЄ',about:'ПРО ТЕБЕ (ДОДАЄТЬСЯ ДО СИСТЕМНОГО ПРОМПТУ)',aboutPh:'Напр.: мене звати Олесь, люблю ретро-техніку та котів.',voiceReplies:'ОЗВУЧУВАТИ ВІДПОВІДІ',hideText:'ХОВАТИ ТЕКСТ (ЛИШЕ ГОЛОС)',voice:'ГОЛОС',noTts:'немає власного TTS — голосові відповіді вимкнено. Провайдера можна змінити в DEBUG CLI → AI.',keysNote:'Провайдер ШІ, API-ключ і модель — у DEBUG CLI → AI. Ключі зберігаються лише в цьому браузері.',ph:'КОМАНДНИЙ_ВВІД_V1',listening:'СЛУХАЮ...',thinking:'Томі думає…',error:'Помилка',voiceFail:'Голос не спрацював',aiFail:'Не вдалося зв’язатися зі ШІ'},
+de:{tabSys:'SYSTEM',tabVis:'VISUELLES',tabCol:'FARBEN',tabAi:'KI',language:'SPRACHE',fps:'FPS-LIMIT',max:'MAX',morph:'MORPH-TEMPO',crisp:'SCHARFER TEXT ÜBERM GRID',font:'SCHRIFT — EINGABE & ANTWORTEN',autoEmo:'AUTO-EMOTIONEN',tapHint:'Doppeltippen für reinen Sprachmodus (UI ausgeblendet, hört dauerhaft zu). Erneut doppeltippen zum Beenden.',reset:'/// WERKSRESET ///',resetQ:'WERKSRESET?',gridRes:'GRID-AUFLÖSUNG',off:'AUS',glow:'GLÜHEN',gPixels:'PIXEL',gEmotion:'EMOTION',gCustom:'EIGENE',glowColor:'GLÜHFARBE',pixGeo:'PIXELFORM',bgGrid:'HINTERGRUND-GRID',persist:'NACHLEUCHTEN',filters:'DISPLAY-FILTER',theme:'THEMA',pixColor:'PIXELFARBE',standard:'STANDARD',dynamic:'DYNAMISCH',byEmotion:'je Emotion',activePix:'AKTIVE PIXEL',dynNote:'DYNAMISCH färbt das Display nach Stimmung: Wut — rot, Liebe — rosa, Trauer — blau…',personality:'PERSÖNLICHKEIT',p_default:'STANDARD',p_friendly:'FREUNDLICH',p_ironic:'IRONISCH',p_cynical:'ZYNISCH',p_supportive:'UNTERSTÜTZEND',p_roast:'FRECH',about:'ÜBER DICH (KOMMT IN DEN SYSTEMPROMPT)',aboutPh:'z. B. Ich heiße Alex, mag Retro-Technik und Katzen.',voiceReplies:'SPRACHANTWORTEN',hideText:'TEXT AUSBLENDEN (NUR STIMME)',voice:'STIMME',noTts:'kein natives TTS — Sprachantworten deaktiviert. Anbieter änderbar in DEBUG CLI → AI.',keysNote:'KI-Anbieter, API-Key und Modell werden in DEBUG CLI → AI konfiguriert. Keys bleiben nur in diesem Browser.',ph:'BEFEHLSEINGABE_V1',listening:'HÖRE ZU...',thinking:'Tomi denkt nach…',error:'Fehler',voiceFail:'Stimme fehlgeschlagen',aiFail:'KI nicht erreichbar'},
+fr:{tabSys:'SYSTÈME',tabVis:'VISUELS',tabCol:'COULEURS',tabAi:'IA',language:'LANGUE',fps:'LIMITE FPS',max:'MAX',morph:'VITESSE DE MORPHING',crisp:'TEXTE NET SUR LA GRILLE',font:'POLICE — SAISIE & RÉPONSES',autoEmo:'CYCLE AUTO DES ÉMOTIONS',tapHint:'Double-tapez l’écran pour le mode vocal (masque l’interface, écoute en continu). Double-tapez à nouveau pour quitter.',reset:'/// RÉINITIALISATION ///',resetQ:'RÉINITIALISER ?',gridRes:'RÉSOLUTION DE LA GRILLE',off:'OFF',glow:'HALO',gPixels:'PIXELS',gEmotion:'ÉMOTION',gCustom:'PERSO',glowColor:'COULEUR DU HALO',pixGeo:'GÉOMÉTRIE DES PIXELS',bgGrid:'GRILLE DE FOND',persist:'RÉMANENCE',filters:'FILTRES D’AFFICHAGE',theme:'THÈME',pixColor:'COULEUR DES PIXELS',standard:'STANDARD',dynamic:'DYNAMIQUE',byEmotion:'selon l’émotion',activePix:'PIXELS ACTIFS',dynNote:'DYNAMIQUE recolore l’écran selon l’humeur : colère — rouge, amour — rose, tristesse — bleu…',personality:'PERSONNALITÉ',p_default:'DÉFAUT',p_friendly:'AMICAL',p_ironic:'IRONIQUE',p_cynical:'CYNIQUE',p_supportive:'BIENVEILLANT',p_roast:'MOQUEUR',about:'À PROPOS DE VOUS (AJOUTÉ AU PROMPT SYSTÈME)',aboutPh:'ex. Je m’appelle Alex, j’aime la rétro-tech et les chats.',voiceReplies:'RÉPONSES VOCALES',hideText:'MASQUER LE TEXTE (VOIX SEULE)',voice:'VOIX',noTts:'pas de TTS natif — réponses vocales désactivées. Fournisseur modifiable dans DEBUG CLI → AI.',keysNote:'Fournisseur IA, clé API et modèle se configurent dans DEBUG CLI → AI. Les clés restent dans ce navigateur.',ph:'ENTRÉE_COMMANDE_V1',listening:'ÉCOUTE...',thinking:'Tomi réfléchit…',error:'Erreur',voiceFail:'Échec de la voix',aiFail:'Impossible de joindre l’IA'},
+es:{tabSys:'SISTEMA',tabVis:'VISUALES',tabCol:'COLORES',tabAi:'IA',language:'IDIOMA',fps:'LÍMITE DE FPS',max:'MÁX',morph:'VELOCIDAD DE MORPH',crisp:'TEXTO NÍTIDO SOBRE LA REJILLA',font:'FUENTE — ENTRADA Y RESPUESTAS',autoEmo:'CICLO AUTO DE EMOCIONES',tapHint:'Toca dos veces la pantalla para el modo solo voz (oculta la UI, escucha continua). Doble toque de nuevo para salir.',reset:'/// RESTABLECER ///',resetQ:'¿RESTABLECER?',gridRes:'RESOLUCIÓN DE REJILLA',off:'OFF',glow:'BRILLO',gPixels:'PÍXELES',gEmotion:'EMOCIÓN',gCustom:'PERSONAL',glowColor:'COLOR DEL BRILLO',pixGeo:'GEOMETRÍA DEL PÍXEL',bgGrid:'REJILLA DE FONDO',persist:'PERSISTENCIA',filters:'FILTROS DE PANTALLA',theme:'TEMA',pixColor:'COLOR DE PÍXELES',standard:'ESTÁNDAR',dynamic:'DINÁMICO',byEmotion:'según emoción',activePix:'PÍXELES ACTIVOS',dynNote:'DINÁMICO recolorea la pantalla según el ánimo: ira — rojo, amor — rosa, tristeza — azul…',personality:'PERSONALIDAD',p_default:'NORMAL',p_friendly:'AMISTOSO',p_ironic:'IRÓNICO',p_cynical:'CÍNICO',p_supportive:'ALENTADOR',p_roast:'BURLÓN',about:'SOBRE TI (SE AÑADE AL PROMPT DE SISTEMA)',aboutPh:'p. ej. Me llamo Alex, me gustan la retro-tecnología y los gatos.',voiceReplies:'RESPUESTAS DE VOZ',hideText:'OCULTAR TEXTO (SOLO VOZ)',voice:'VOZ',noTts:'sin TTS nativo — respuestas de voz desactivadas. Cambia el proveedor en DEBUG CLI → AI.',keysNote:'Proveedor de IA, clave API y modelo se configuran en DEBUG CLI → AI. Las claves quedan solo en este navegador.',ph:'ENTRADA_DE_COMANDOS_V1',listening:'ESCUCHANDO...',thinking:'Tomi está pensando…',error:'Error',voiceFail:'Fallo de voz',aiFail:'No se pudo contactar con la IA'},
+it:{tabSys:'SISTEMA',tabVis:'VISUALI',tabCol:'COLORI',tabAi:'IA',language:'LINGUA',fps:'LIMITE FPS',max:'MAX',morph:'VELOCITÀ MORPH',crisp:'TESTO NITIDO SULLA GRIGLIA',font:'FONT — INPUT E RISPOSTE',autoEmo:'CICLO AUTO EMOZIONI',tapHint:'Doppio tocco sullo schermo per la modalità solo voce (nasconde la UI, ascolto continuo). Doppio tocco per uscire.',reset:'/// RESET DI FABBRICA ///',resetQ:'RESET DI FABBRICA?',gridRes:'RISOLUZIONE GRIGLIA',off:'OFF',glow:'BAGLIORE',gPixels:'PIXEL',gEmotion:'EMOZIONE',gCustom:'CUSTOM',glowColor:'COLORE BAGLIORE',pixGeo:'GEOMETRIA PIXEL',bgGrid:'GRIGLIA DI SFONDO',persist:'PERSISTENZA',filters:'FILTRI SCHERMO',theme:'TEMA',pixColor:'COLORE PIXEL',standard:'STANDARD',dynamic:'DINAMICO',byEmotion:'per emozione',activePix:'PIXEL ATTIVI',dynNote:'DINAMICO ricolora lo schermo con l’umore: rabbia — rosso, amore — rosa, tristezza — blu…',personality:'PERSONALITÀ',p_default:'DEFAULT',p_friendly:'AMICHEVOLE',p_ironic:'IRONICO',p_cynical:'CINICO',p_supportive:'INCORAGGIANTE',p_roast:'CANZONATORE',about:'SU DI TE (AGGIUNTO AL PROMPT DI SISTEMA)',aboutPh:'es. Mi chiamo Alex, amo la retro-tecnologia e i gatti.',voiceReplies:'RISPOSTE VOCALI',hideText:'NASCONDI TESTO (SOLO VOCE)',voice:'VOCE',noTts:'nessun TTS nativo — risposte vocali disattivate. Cambia provider in DEBUG CLI → AI.',keysNote:'Provider IA, chiave API e modello in DEBUG CLI → AI. Le chiavi restano solo in questo browser.',ph:'INPUT_COMANDI_V1',listening:'IN ASCOLTO...',thinking:'Tomi sta pensando…',error:'Errore',voiceFail:'Voce non riuscita',aiFail:'Impossibile raggiungere l’IA'},
+pt:{tabSys:'SISTEMA',tabVis:'VISUAIS',tabCol:'CORES',tabAi:'IA',language:'IDIOMA',fps:'LIMITE DE FPS',max:'MÁX',morph:'VELOCIDADE DO MORPH',crisp:'TEXTO NÍTIDO SOBRE A GRADE',font:'FONTE — ENTRADA E RESPOSTAS',autoEmo:'CICLO AUTO DE EMOÇÕES',tapHint:'Toque duas vezes na tela para o modo somente voz (oculta a UI, escuta contínua). Toque duplo novamente para sair.',reset:'/// RESET DE FÁBRICA ///',resetQ:'RESET DE FÁBRICA?',gridRes:'RESOLUÇÃO DA GRADE',off:'DESL',glow:'BRILHO',gPixels:'PIXELS',gEmotion:'EMOÇÃO',gCustom:'CUSTOM',glowColor:'COR DO BRILHO',pixGeo:'GEOMETRIA DO PIXEL',bgGrid:'GRADE DE FUNDO',persist:'PERSISTÊNCIA',filters:'FILTROS DE TELA',theme:'TEMA',pixColor:'COR DOS PIXELS',standard:'PADRÃO',dynamic:'DINÂMICO',byEmotion:'por emoção',activePix:'PIXELS ATIVOS',dynNote:'DINÂMICO recolore a tela pelo humor: raiva — vermelho, amor — rosa, tristeza — azul…',personality:'PERSONALIDADE',p_default:'PADRÃO',p_friendly:'AMIGÁVEL',p_ironic:'IRÔNICO',p_cynical:'CÍNICO',p_supportive:'ACOLHEDOR',p_roast:'ZOEIRO',about:'SOBRE VOCÊ (VAI PARA O PROMPT DE SISTEMA)',aboutPh:'ex.: Meu nome é Alex, gosto de tecnologia retrô e gatos.',voiceReplies:'RESPOSTAS POR VOZ',hideText:'OCULTAR TEXTO (SÓ VOZ)',voice:'VOZ',noTts:'sem TTS nativo — respostas por voz desativadas. Troque o provedor em DEBUG CLI → AI.',keysNote:'Provedor de IA, chave de API e modelo ficam em DEBUG CLI → AI. As chaves ficam só neste navegador.',ph:'ENTRADA_DE_COMANDO_V1',listening:'OUVINDO...',thinking:'Tomi está pensando…',error:'Erro',voiceFail:'Falha na voz',aiFail:'Não foi possível falar com a IA'},
+pl:{tabSys:'SYSTEM',tabVis:'WIZUALIA',tabCol:'KOLORY',tabAi:'AI',language:'JĘZYK',fps:'LIMIT FPS',max:'MAKS',morph:'TEMPO MORFINGU',crisp:'OSTRY TEKST NA SIATCE',font:'CZCIONKA — WEJŚCIE I ODPOWIEDZI',autoEmo:'AUTOZMIANA EMOCJI',tapHint:'Dotknij ekran dwukrotnie, aby włączyć tryb głosowy (ukrywa UI, słucha ciągle). Ponowne podwójne dotknięcie wyłącza.',reset:'/// RESET FABRYCZNY ///',resetQ:'RESET FABRYCZNY?',gridRes:'ROZDZIELCZOŚĆ SIATKI',off:'WYŁ',glow:'POŚWIATA',gPixels:'PIKSELE',gEmotion:'EMOCJA',gCustom:'WŁASNY',glowColor:'KOLOR POŚWIATY',pixGeo:'KSZTAŁT PIKSELA',bgGrid:'SIATKA TŁA',persist:'POWIDOK',filters:'FILTRY EKRANU',theme:'MOTYW',pixColor:'KOLOR PIKSELI',standard:'STANDARD',dynamic:'DYNAMICZNY',byEmotion:'wg emocji',activePix:'AKTYWNE PIKSELE',dynNote:'DYNAMICZNY przebarwia ekran wg nastroju: złość — czerwień, miłość — róż, smutek — błękit…',personality:'OSOBOWOŚĆ',p_default:'DOMYŚLNA',p_friendly:'PRZYJAZNA',p_ironic:'IRONICZNA',p_cynical:'CYNICZNA',p_supportive:'WSPIERAJĄCA',p_roast:'DOKUCZLIWA',about:'O TOBIE (TRAFIA DO PROMPTU SYSTEMOWEGO)',aboutPh:'np. Mam na imię Alex, lubię retro-technikę i koty.',voiceReplies:'ODPOWIEDZI GŁOSOWE',hideText:'UKRYJ TEKST (TYLKO GŁOS)',voice:'GŁOS',noTts:'brak natywnego TTS — odpowiedzi głosowe wyłączone. Dostawcę zmienisz w DEBUG CLI → AI.',keysNote:'Dostawca AI, klucz API i model — w DEBUG CLI → AI. Klucze zostają tylko w tej przeglądarce.',ph:'WEJŚCIE_POLECEŃ_V1',listening:'SŁUCHAM...',thinking:'Tomi myśli…',error:'Błąd',voiceFail:'Głos zawiódł',aiFail:'Brak połączenia z AI'},
+tr:{tabSys:'SİSTEM',tabVis:'GÖRSELLER',tabCol:'RENKLER',tabAi:'YZ',language:'DİL',fps:'FPS SINIRI',max:'MAKS',morph:'MORF HIZI',crisp:'IZGARA ÜZERİNDE NET METİN',font:'YAZI TİPİ — GİRİŞ VE YANITLAR',autoEmo:'OTOMATİK DUYGU DÖNGÜSÜ',tapHint:'Yalnızca ses modu için ekrana çift dokunun (arayüzü gizler, sürekli dinler). Çıkmak için tekrar çift dokunun.',reset:'/// FABRİKA AYARLARI ///',resetQ:'SIFIRLANSIN MI?',gridRes:'IZGARA ÇÖZÜNÜRLÜĞÜ',off:'KAPALI',glow:'PARLAMA',gPixels:'PİKSELLER',gEmotion:'DUYGU',gCustom:'ÖZEL',glowColor:'PARLAMA RENGİ',pixGeo:'PİKSEL ŞEKLİ',bgGrid:'ARKA PLAN IZGARASI',persist:'FOSFOR İZİ',filters:'EKRAN FİLTRELERİ',theme:'TEMA',pixColor:'PİKSEL RENGİ',standard:'STANDART',dynamic:'DİNAMİK',byEmotion:'duyguya göre',activePix:'AKTİF PİKSELLER',dynNote:'DİNAMİK ekranı ruh haline göre boyar: öfke — kırmızı, aşk — pembe, üzüntü — mavi…',personality:'KİŞİLİK',p_default:'VARSAYILAN',p_friendly:'CANA YAKIN',p_ironic:'İRONİK',p_cynical:'ALAYCI',p_supportive:'DESTEKLEYİCİ',p_roast:'TAKILGAN',about:'SENİN HAKKINDA (SİSTEM PROMPTUNA EKLENİR)',aboutPh:'örn. Adım Alex, retro teknolojiyi ve kedileri severim.',voiceReplies:'SESLİ YANITLAR',hideText:'METNİ GİZLE (YALNIZCA SES)',voice:'SES',noTts:'yerel TTS yok — sesli yanıtlar kapalı. Sağlayıcı DEBUG CLI → AI’dan değiştirilebilir.',keysNote:'YZ sağlayıcısı, API anahtarı ve model DEBUG CLI → AI’da ayarlanır. Anahtarlar yalnızca bu tarayıcıda kalır.',ph:'KOMUT_GİRİŞİ_V1',listening:'DİNLİYOR...',thinking:'Tomi düşünüyor…',error:'Hata',voiceFail:'Ses başarısız',aiFail:'YZ’ye ulaşılamadı'},
+zh:{tabSys:'系统',tabVis:'视觉',tabCol:'颜色',tabAi:'AI',language:'语言',fps:'帧率上限',max:'最大',morph:'表情过渡速度',crisp:'清晰文字覆盖层',font:'字体 — 输入与回复',autoEmo:'自动切换表情',tapHint:'双击屏幕进入纯语音模式（隐藏界面并持续聆听），再次双击退出。',reset:'/// 恢复出厂设置 ///',resetQ:'恢复出厂设置？',gridRes:'网格分辨率',off:'关',glow:'辉光',gPixels:'像素色',gEmotion:'随情绪',gCustom:'自定义',glowColor:'辉光颜色',pixGeo:'像素形状',bgGrid:'背景网格',persist:'余辉效果',filters:'显示滤镜',theme:'主题',pixColor:'像素颜色',standard:'标准',dynamic:'动态',byEmotion:'随情绪',activePix:'活动像素',dynNote:'“动态”会根据情绪为整个屏幕重新着色：愤怒—红色，喜爱—粉色，悲伤—蓝色…',personality:'性格',p_default:'默认',p_friendly:'友好',p_ironic:'讽刺',p_cynical:'毒舌',p_supportive:'暖心',p_roast:'吐槽',about:'关于你（加入系统提示词）',aboutPh:'例如：我叫小明，喜欢复古科技和猫。',voiceReplies:'语音回复',hideText:'隐藏文字回复（仅语音）',voice:'声音',noTts:'不支持原生语音合成 — 语音回复已禁用。可在 DEBUG CLI → AI 中更换服务商。',keysNote:'AI 服务商、API 密钥与模型在 DEBUG CLI → AI 中配置。密钥仅保存在本浏览器中。',ph:'命令输入_V1',listening:'聆听中...',thinking:'Tomi 思考中…',error:'错误',voiceFail:'语音失败',aiFail:'无法连接 AI'},
+ja:{tabSys:'システム',tabVis:'表示',tabCol:'カラー',tabAi:'AI',language:'言語',fps:'FPS上限',max:'最大',morph:'モーフ速度',crisp:'テキストをくっきり表示',font:'フォント — 入力と返答',autoEmo:'感情の自動切替',tapHint:'画面をダブルタップで音声専用モード（UIを隠して常時リッスン）。もう一度ダブルタップで解除。',reset:'/// 初期化 ///',resetQ:'初期化しますか？',gridRes:'グリッド解像度',off:'オフ',glow:'グロー',gPixels:'ピクセル色',gEmotion:'感情連動',gCustom:'カスタム',glowColor:'グローの色',pixGeo:'ピクセル形状',bgGrid:'背景グリッド',persist:'残光',filters:'表示フィルター',theme:'テーマ',pixColor:'ピクセルの色',standard:'標準',dynamic:'ダイナミック',byEmotion:'感情で変化',activePix:'アクティブピクセル',dynNote:'ダイナミックは気分で全体を再着色：怒り＝赤、愛＝ピンク、悲しみ＝青…',personality:'性格',p_default:'デフォルト',p_friendly:'フレンドリー',p_ironic:'皮肉屋',p_cynical:'シニカル',p_supportive:'励まし',p_roast:'いじり',about:'あなたについて（システムプロンプトに追加）',aboutPh:'例：名前はアレックス。レトロ技術と猫が好き。',voiceReplies:'音声で返答',hideText:'テキストを隠す（音声のみ）',voice:'ボイス',noTts:'ネイティブTTS非対応 — 音声返答は無効。プロバイダは DEBUG CLI → AI で変更可能。',keysNote:'AIプロバイダ・APIキー・モデルは DEBUG CLI → AI で設定。キーはこのブラウザにのみ保存。',ph:'コマンド入力_V1',listening:'聞き取り中...',thinking:'Tomi 考え中…',error:'エラー',voiceFail:'音声に失敗',aiFail:'AIに接続できません'},
+ko:{tabSys:'시스템',tabVis:'화면',tabCol:'색상',tabAi:'AI',language:'언어',fps:'FPS 제한',max:'최대',morph:'모핑 속도',crisp:'선명한 텍스트 오버레이',font:'글꼴 — 입력·답변',autoEmo:'감정 자동 전환',tapHint:'화면을 두 번 탭하면 음성 전용 모드(UI 숨김, 상시 청취). 다시 두 번 탭하면 종료.',reset:'/// 공장 초기화 ///',resetQ:'초기화할까요?',gridRes:'그리드 해상도',off:'끔',glow:'글로우',gPixels:'픽셀색',gEmotion:'감정',gCustom:'사용자',glowColor:'글로우 색상',pixGeo:'픽셀 모양',bgGrid:'배경 그리드',persist:'잔광',filters:'디스플레이 필터',theme:'테마',pixColor:'픽셀 색상',standard:'표준',dynamic:'다이내믹',byEmotion:'감정 따라',activePix:'활성 픽셀',dynNote:'다이내믹은 기분에 따라 화면을 재채색: 분노—빨강, 사랑—핑크, 슬픔—파랑…',personality:'성격',p_default:'기본',p_friendly:'다정함',p_ironic:'아이러니',p_cynical:'시니컬',p_supportive:'응원형',p_roast:'짓궂음',about:'당신에 대해 (시스템 프롬프트에 추가)',aboutPh:'예: 이름은 알렉스, 레트로 기기와 고양이를 좋아해요.',voiceReplies:'음성 답변',hideText:'텍스트 숨기기 (음성만)',voice:'목소리',noTts:'자체 TTS 미지원 — 음성 답변 비활성화. 제공자는 DEBUG CLI → AI에서 변경.',keysNote:'AI 제공자·API 키·모델은 DEBUG CLI → AI에서 설정. 키는 이 브라우저에만 저장됩니다.',ph:'명령_입력_V1',listening:'듣는 중...',thinking:'Tomi 생각 중…',error:'오류',voiceFail:'음성 실패',aiFail:'AI 연결 실패'},
+hi:{tabSys:'सिस्टम',tabVis:'दृश्य',tabCol:'रंग',tabAi:'AI',language:'भाषा',fps:'FPS सीमा',max:'अधिकतम',morph:'मॉर्फ़ गति',crisp:'ग्रिड पर साफ़ टेक्स्ट',font:'फ़ॉन्ट — इनपुट और जवाब',autoEmo:'भावनाओं का ऑटो-चक्र',tapHint:'केवल-आवाज़ मोड के लिए स्क्रीन पर डबल-टैप करें (UI छिपता है, लगातार सुनता है)। बाहर निकलने के लिए फिर डबल-टैप करें।',reset:'/// फ़ैक्टरी रीसेट ///',resetQ:'फ़ैक्टरी रीसेट?',gridRes:'ग्रिड रिज़ॉल्यूशन',off:'बंद',glow:'ग्लो',gPixels:'पिक्सेल',gEmotion:'भावना',gCustom:'कस्टम',glowColor:'ग्लो रंग',pixGeo:'पिक्सेल आकार',bgGrid:'पृष्ठभूमि ग्रिड',persist:'अवशेष चमक',filters:'डिस्प्ले फ़िल्टर',theme:'थीम',pixColor:'पिक्सेल रंग',standard:'मानक',dynamic:'डायनामिक',byEmotion:'भावना अनुसार',activePix:'सक्रिय पिक्सेल',dynNote:'डायनामिक मूड के अनुसार स्क्रीन रंगता है: गुस्सा — लाल, प्यार — गुलाबी, उदासी — नीला…',personality:'व्यक्तित्व',p_default:'डिफ़ॉल्ट',p_friendly:'दोस्ताना',p_ironic:'व्यंग्यात्मक',p_cynical:'सनकी',p_supportive:'सहायक',p_roast:'मज़ाकिया',about:'आपके बारे में (सिस्टम प्रॉम्प्ट में जुड़ता है)',aboutPh:'जैसे: मेरा नाम एलेक्स है, मुझे रेट्रो तकनीक और बिल्लियाँ पसंद हैं।',voiceReplies:'आवाज़ में जवाब',hideText:'टेक्स्ट छिपाएँ (केवल आवाज़)',voice:'आवाज़',noTts:'नेटिव TTS नहीं — आवाज़ जवाब बंद हैं। प्रोवाइडर DEBUG CLI → AI में बदलें।',keysNote:'AI प्रोवाइडर, API कुंजी और मॉडल DEBUG CLI → AI में सेट होते हैं। कुंजियाँ केवल इसी ब्राउज़र में रहती हैं।',ph:'कमांड_इनपुट_V1',listening:'सुन रहा हूँ...',thinking:'Tomi सोच रहा है…',error:'त्रुटि',voiceFail:'आवाज़ विफल',aiFail:'AI से संपर्क नहीं हो सका'},
+ar:{tabSys:'النظام',tabVis:'العرض',tabCol:'الألوان',tabAi:'الذكاء',language:'اللغة',fps:'حد FPS',max:'أقصى',morph:'سرعة التحوّل',crisp:'نص واضح فوق الشبكة',font:'الخط — الإدخال والردود',autoEmo:'تبديل المشاعر تلقائيًا',tapHint:'انقر مرتين على الشاشة لوضع الصوت فقط (يخفي الواجهة ويستمع باستمرار). انقر مرتين مجددًا للخروج.',reset:'/// إعادة ضبط المصنع ///',resetQ:'إعادة ضبط المصنع؟',gridRes:'دقة الشبكة',off:'إيقاف',glow:'التوهج',gPixels:'البكسلات',gEmotion:'المشاعر',gCustom:'مخصص',glowColor:'لون التوهج',pixGeo:'شكل البكسل',bgGrid:'شبكة الخلفية',persist:'وهج متبقٍ',filters:'مرشحات الشاشة',theme:'السمة',pixColor:'لون البكسلات',standard:'قياسي',dynamic:'ديناميكي',byEmotion:'حسب المشاعر',activePix:'بكسلات نشطة',dynNote:'الديناميكي يعيد تلوين الشاشة حسب المزاج: غضب — أحمر، حب — وردي، حزن — أزرق…',personality:'الشخصية',p_default:'افتراضي',p_friendly:'ودود',p_ironic:'ساخر',p_cynical:'متهكم',p_supportive:'داعم',p_roast:'مازح',about:'عنك (يُضاف إلى موجه النظام)',aboutPh:'مثال: اسمي أليكس، أحب التقنية الكلاسيكية والقطط.',voiceReplies:'ردود صوتية',hideText:'إخفاء النص (صوت فقط)',voice:'الصوت',noTts:'لا يدعم TTS أصليًا — الردود الصوتية معطلة. يمكن تغيير المزوّد في DEBUG CLI → AI.',keysNote:'مزوّد الذكاء ومفتاح API والنموذج في DEBUG CLI → AI. تبقى المفاتيح في هذا المتصفح فقط.',ph:'إدخال_الأوامر_V1',listening:'أستمع...',thinking:'Tomi يفكر…',error:'خطأ',voiceFail:'فشل الصوت',aiFail:'تعذّر الوصول إلى الذكاء الاصطناعي'}
+};
+function t(k){const L=I18N[S.lang]||I18N.en;return L[k]!==undefined?L[k]:I18N.en[k];}
+/* extra i18n keys (typography & layout) */
+const I18N_EXT={
+en:{txtSize:'TEXT SIZE',lineSp:'LINE SPACING',letterSp:'LETTER SPACING',weight:'TEXT WEIGHT',faceScale:'FACE SCALE',split:'SPLIT LAYOUT — FACE + CONTENT'},
+ru:{txtSize:'РАЗМЕР ТЕКСТА',lineSp:'МЕЖСТРОЧНЫЙ ИНТЕРВАЛ',letterSp:'МЕЖБУКВЕННЫЙ ИНТЕРВАЛ',weight:'ЖИРНОСТЬ ТЕКСТА',faceScale:'МАСШТАБ МОРДОЧКИ',split:'РАЗДЕЛЁННЫЙ ЭКРАН — ЛИЦО + КОНТЕНТ'},
+uk:{txtSize:'РОЗМІР ТЕКСТУ',lineSp:'МІЖРЯДКОВИЙ ІНТЕРВАЛ',letterSp:'МІЖЛІТЕРНИЙ ІНТЕРВАЛ',weight:'ЖИРНІСТЬ ТЕКСТУ',faceScale:'МАСШТАБ МОРДОЧКИ',split:'РОЗДІЛЕНИЙ ЕКРАН — ОБЛИЧЧЯ + КОНТЕНТ'},
+de:{txtSize:'TEXTGRÖSSE',lineSp:'ZEILENABSTAND',letterSp:'ZEICHENABSTAND',weight:'TEXTSTÄRKE',faceScale:'GESICHTSGRÖSSE',split:'GETEILTES LAYOUT — GESICHT + INHALT'},
+fr:{txtSize:'TAILLE DU TEXTE',lineSp:'INTERLIGNE',letterSp:'ESPACEMENT DES LETTRES',weight:'GRAISSE DU TEXTE',faceScale:'ÉCHELLE DU VISAGE',split:'ÉCRAN DIVISÉ — VISAGE + CONTENU'},
+es:{txtSize:'TAMAÑO DEL TEXTO',lineSp:'INTERLINEADO',letterSp:'ESPACIADO DE LETRAS',weight:'GROSOR DEL TEXTO',faceScale:'ESCALA DE LA CARA',split:'PANTALLA DIVIDIDA — CARA + CONTENIDO'},
+it:{txtSize:'DIMENSIONE TESTO',lineSp:'INTERLINEA',letterSp:'SPAZIATURA LETTERE',weight:'SPESSORE TESTO',faceScale:'SCALA DEL VOLTO',split:'LAYOUT DIVISO — VOLTO + CONTENUTO'},
+pt:{txtSize:'TAMANHO DO TEXTO',lineSp:'ENTRELINHA',letterSp:'ESPAÇAMENTO DE LETRAS',weight:'PESO DO TEXTO',faceScale:'ESCALA DO ROSTO',split:'TELA DIVIDIDA — ROSTO + CONTEÚDO'},
+pl:{txtSize:'ROZMIAR TEKSTU',lineSp:'INTERLINIA',letterSp:'ODSTĘPY LITER',weight:'GRUBOŚĆ TEKSTU',faceScale:'SKALA PYSZCZKA',split:'PODZIELONY EKRAN — TWARZ + TREŚĆ'},
+tr:{txtSize:'METİN BOYUTU',lineSp:'SATIR ARALIĞI',letterSp:'HARF ARALIĞI',weight:'METİN KALINLIĞI',faceScale:'YÜZ ÖLÇEĞİ',split:'BÖLÜNMÜŞ EKRAN — YÜZ + İÇERİK'},
+zh:{txtSize:'文字大小',lineSp:'行距',letterSp:'字距',weight:'字重',faceScale:'脸部缩放',split:'分屏 — 脸 + 内容'},
+ja:{txtSize:'文字サイズ',lineSp:'行間',letterSp:'字間',weight:'文字の太さ',faceScale:'顔のスケール',split:'分割表示 — 顔＋コンテンツ'},
+ko:{txtSize:'글자 크기',lineSp:'줄 간격',letterSp:'자간',weight:'글자 굵기',faceScale:'얼굴 크기',split:'분할 화면 — 얼굴 + 콘텐츠'},
+hi:{txtSize:'टेक्स्ट आकार',lineSp:'पंक्ति अंतराल',letterSp:'अक्षर अंतराल',weight:'टेक्स्ट मोटाई',faceScale:'चेहरे का आकार',split:'विभाजित स्क्रीन — चेहरा + सामग्री'},
+ar:{txtSize:'حجم النص',lineSp:'تباعد الأسطر',letterSp:'تباعد الأحرف',weight:'سماكة النص',faceScale:'حجم الوجه',split:'شاشة مقسومة — وجه + محتوى'}
+};
+Object.keys(I18N_EXT).forEach(l=>Object.assign(I18N[l],I18N_EXT[l]));
+/* i18n: experimental face toggles, export/import, onboarding & profile */
+const I18N_EXT2={
+en:{exp:'EXPERIMENTAL',eBrows:'EYEBROWS',eMouth:'MOUTH',eCheeks:'CHEEK BLUSH',ePupils:'PUPILS',eBob:'HEAD BOBBING',expBtn:'EXPORT SETTINGS',impBtn:'IMPORT SETTINGS',obName:"Hi! I'm Tomi. What's your name?",obGender:'Nice to meet you! How should I address you — male, female or neutral?',obAge:'And how old are you?',obDone:'Got it{name}! Happy to chat!',obHint:'Answer in the input below · send "." to skip',pName:'NAME',pGender:'GENDER',pAge:'AGE',obBtn:'RUN CHAT SETUP'},
+ru:{exp:'ЭКСПЕРИМЕНТАЛЬНОЕ',eBrows:'БРОВИ',eMouth:'РОТИК',eCheeks:'ЩЁЧКИ',ePupils:'ЗРАЧКИ',eBob:'ПОКАЧИВАНИЕ ГОЛОВЫ',expBtn:'ЭКСПОРТ НАСТРОЕК',impBtn:'ИМПОРТ НАСТРОЕК',obName:'Привет! Я Томи. Как тебя зовут?',obGender:'Приятно познакомиться! Как к тебе обращаться — мужской род, женский или нейтрально?',obAge:'И сколько тебе лет?',obDone:'Запомнил{name}! Рад общению!',obHint:'Ответь в поле ввода · отправь «.», чтобы пропустить',pName:'ИМЯ',pGender:'ПОЛ',pAge:'ВОЗРАСТ',obBtn:'НАСТРОИТЬ ЧЕРЕЗ ЧАТ'},
+uk:{exp:'ЕКСПЕРИМЕНТАЛЬНЕ',eBrows:'БРОВИ',eMouth:'РОТИК',eCheeks:'ЩІЧКИ',ePupils:'ЗІНИЦІ',eBob:'ПОГОЙДУВАННЯ ГОЛОВИ',expBtn:'ЕКСПОРТ НАЛАШТУВАНЬ',impBtn:'ІМПОРТ НАЛАШТУВАНЬ',obName:'Привіт! Я Томі. Як тебе звати?',obGender:'Приємно познайомитись! Як до тебе звертатися — чоловічий рід, жіночий чи нейтрально?',obAge:'І скільки тобі років?',obDone:'Запам’ятав{name}! Радий спілкуванню!',obHint:'Відповідай у полі вводу · надішли «.», щоб пропустити',pName:'ІМ’Я',pGender:'СТАТЬ',pAge:'ВІК',obBtn:'НАЛАШТУВАТИ ЧЕРЕЗ ЧАТ'},
+de:{exp:'EXPERIMENTELL',eBrows:'AUGENBRAUEN',eMouth:'MUND',eCheeks:'WANGENRÖTE',ePupils:'PUPILLEN',eBob:'KOPFWIPPEN',expBtn:'EINSTELLUNGEN EXPORTIEREN',impBtn:'EINSTELLUNGEN IMPORTIEREN',obName:'Hi! Ich bin Tomi. Wie heißt du?',obGender:'Freut mich! Wie soll ich dich ansprechen — männlich, weiblich oder neutral?',obAge:'Und wie alt bist du?',obDone:'Alles klar{name}! Freue mich aufs Plaudern!',obHint:'Antworte im Eingabefeld · sende „.“ zum Überspringen',pName:'NAME',pGender:'GESCHLECHT',pAge:'ALTER',obBtn:'CHAT-SETUP STARTEN'},
+fr:{exp:'EXPÉRIMENTAL',eBrows:'SOURCILS',eMouth:'BOUCHE',eCheeks:'JOUES',ePupils:'PUPILLES',eBob:'BALANCEMENT DE TÊTE',expBtn:'EXPORTER LES RÉGLAGES',impBtn:'IMPORTER LES RÉGLAGES',obName:'Salut ! Je suis Tomi. Comment tu t’appelles ?',obGender:'Enchanté ! Comment dois-je m’adresser à toi — masculin, féminin ou neutre ?',obAge:'Et quel âge as-tu ?',obDone:'C’est noté{name} ! Ravi de discuter !',obHint:'Réponds dans le champ ci-dessous · envoie « . » pour passer',pName:'NOM',pGender:'GENRE',pAge:'ÂGE',obBtn:'CONFIG PAR CHAT'},
+es:{exp:'EXPERIMENTAL',eBrows:'CEJAS',eMouth:'BOCA',eCheeks:'MEJILLAS',ePupils:'PUPILAS',eBob:'BALANCEO DE CABEZA',expBtn:'EXPORTAR AJUSTES',impBtn:'IMPORTAR AJUSTES',obName:'¡Hola! Soy Tomi. ¿Cómo te llamas?',obGender:'¡Encantado! ¿Cómo debo dirigirme a ti — masculino, femenino o neutro?',obAge:'¿Y cuántos años tienes?',obDone:'¡Anotado{name}! ¡Encantado de charlar!',obHint:'Responde en el campo de abajo · envía "." para omitir',pName:'NOMBRE',pGender:'GÉNERO',pAge:'EDAD',obBtn:'CONFIGURAR POR CHAT'},
+it:{exp:'SPERIMENTALE',eBrows:'SOPRACCIGLIA',eMouth:'BOCCA',eCheeks:'GUANCE',ePupils:'PUPILLE',eBob:'ONDEGGIO DELLA TESTA',expBtn:'ESPORTA IMPOSTAZIONI',impBtn:'IMPORTA IMPOSTAZIONI',obName:'Ciao! Sono Tomi. Come ti chiami?',obGender:'Piacere! Come devo rivolgermi a te — maschile, femminile o neutro?',obAge:'E quanti anni hai?',obDone:'Capito{name}! Felice di chiacchierare!',obHint:'Rispondi nel campo qui sotto · invia "." per saltare',pName:'NOME',pGender:'GENERE',pAge:'ETÀ',obBtn:'SETUP VIA CHAT'},
+pt:{exp:'EXPERIMENTAL',eBrows:'SOBRANCELHAS',eMouth:'BOCA',eCheeks:'BOCHECHAS',ePupils:'PUPILAS',eBob:'BALANÇO DA CABEÇA',expBtn:'EXPORTAR AJUSTES',impBtn:'IMPORTAR AJUSTES',obName:'Oi! Eu sou o Tomi. Qual é o seu nome?',obGender:'Prazer! Como devo me dirigir a você — masculino, feminino ou neutro?',obAge:'E quantos anos você tem?',obDone:'Anotado{name}! Feliz em conversar!',obHint:'Responda no campo abaixo · envie "." para pular',pName:'NOME',pGender:'GÊNERO',pAge:'IDADE',obBtn:'CONFIGURAR PELO CHAT'},
+pl:{exp:'EKSPERYMENTALNE',eBrows:'BRWI',eMouth:'USTA',eCheeks:'POLICZKI',ePupils:'ŹRENICE',eBob:'KOŁYSANIE GŁOWY',expBtn:'EKSPORT USTAWIEŃ',impBtn:'IMPORT USTAWIEŃ',obName:'Cześć! Jestem Tomi. Jak masz na imię?',obGender:'Miło mi! Jak mam się do ciebie zwracać — męsko, żeńsko czy neutralnie?',obAge:'A ile masz lat?',obDone:'Zapamiętane{name}! Miło pogadać!',obHint:'Odpowiedz w polu poniżej · wyślij ".", aby pominąć',pName:'IMIĘ',pGender:'PŁEĆ',pAge:'WIEK',obBtn:'KONFIGURACJA PRZEZ CZAT'},
+tr:{exp:'DENEYSEL',eBrows:'KAŞLAR',eMouth:'AĞIZ',eCheeks:'YANAKLAR',ePupils:'GÖZ BEBEKLERİ',eBob:'KAFA SALLANMASI',expBtn:'AYARLARI DIŞA AKTAR',impBtn:'AYARLARI İÇE AKTAR',obName:'Selam! Ben Tomi. Adın ne?',obGender:'Memnun oldum! Sana nasıl hitap edeyim — eril, dişil ya da nötr?',obAge:'Peki kaç yaşındasın?',obDone:'Anlaşıldı{name}! Sohbet için sabırsızlanıyorum!',obHint:'Aşağıdaki alana yaz · atlamak için "." gönder',pName:'İSİM',pGender:'CİNSİYET',pAge:'YAŞ',obBtn:'SOHBETLE KURULUM'},
+zh:{exp:'实验性',eBrows:'眉毛',eMouth:'嘴巴',eCheeks:'脸颊',ePupils:'瞳孔',eBob:'头部摆动',expBtn:'导出设置',impBtn:'导入设置',obName:'嗨！我是Tomi。你叫什么名字？',obGender:'很高兴认识你！我该怎么称呼你——男性、女性还是中性？',obAge:'你多大了？',obDone:'记住了{name}！很高兴聊天！',obHint:'在下方输入框回答 · 发送"."跳过',pName:'姓名',pGender:'性别',pAge:'年龄',obBtn:'通过聊天设置'},
+ja:{exp:'実験的',eBrows:'まゆ毛',eMouth:'口',eCheeks:'ほっぺ',ePupils:'瞳',eBob:'頭の揺れ',expBtn:'設定をエクスポート',impBtn:'設定をインポート',obName:'こんにちは！Tomiです。お名前は？',obGender:'よろしくね！どう呼べばいい？（男性・女性・ニュートラル）',obAge:'年齢はいくつ？',obDone:'わかった{name}！話せてうれしい！',obHint:'下の入力欄で答えてね ·「.」でスキップ',pName:'名前',pGender:'性別',pAge:'年齢',obBtn:'チャットで設定'},
+ko:{exp:'실험적',eBrows:'눈썹',eMouth:'입',eCheeks:'볼',ePupils:'눈동자',eBob:'머리 흔들림',expBtn:'설정 내보내기',impBtn:'설정 가져오기',obName:'안녕! 나는 Tomi야. 이름이 뭐야?',obGender:'반가워! 어떻게 불러줄까 — 남성, 여성, 중립?',obAge:'나이는 몇 살이야?',obDone:'알았어{name}! 대화 기대돼!',obHint:'아래 입력창에 답해줘 · "."를 보내면 건너뛰기',pName:'이름',pGender:'성별',pAge:'나이',obBtn:'채팅으로 설정'},
+hi:{exp:'प्रायोगिक',eBrows:'भौंहें',eMouth:'मुँह',eCheeks:'गाल',ePupils:'पुतलियाँ',eBob:'सिर हिलना',expBtn:'सेटिंग्स निर्यात',impBtn:'सेटिंग्स आयात',obName:'नमस्ते! मैं Tomi हूँ। आपका नाम क्या है?',obGender:'मिलकर खुशी हुई! आपको कैसे संबोधित करूँ — पुरुष, महिला या तटस्थ?',obAge:'और आपकी उम्र क्या है?',obDone:'समझ गया{name}! बात करके अच्छा लगा!',obHint:'नीचे इनपुट में जवाब दें · छोड़ने के लिए "." भेजें',pName:'नाम',pGender:'लिंग',pAge:'उम्र',obBtn:'चैट से सेटअप'},
+ar:{exp:'تجريبي',eBrows:'الحواجب',eMouth:'الفم',eCheeks:'الخدود',ePupils:'البؤبؤ',eBob:'اهتزاز الرأس',expBtn:'تصدير الإعدادات',impBtn:'استيراد الإعدادات',obName:'مرحبًا! أنا Tomi. ما اسمك؟',obGender:'تشرفت! كيف أخاطبك — مذكر، مؤنث أم محايد؟',obAge:'وكم عمرك؟',obDone:'حفظت{name}! سعيد بالدردشة!',obHint:'أجب في حقل الإدخال · أرسل "." للتخطي',pName:'الاسم',pGender:'الجنس',pAge:'العمر',obBtn:'الإعداد عبر الدردشة'}
+};
+Object.keys(I18N_EXT2).forEach(l=>Object.assign(I18N[l],I18N_EXT2[l]));
+/* i18n: batch 3 — scan-on-text, pixel-color notes, reply lifetime, YOUR profile labels */
+const I18N_EXT3={
+en:{scanText:'SCANLINES ON TEXT ONLY',stdNote:'STANDARD keeps the original colors of every element on the display.',cstNote:'CUSTOM paints all active pixels in one color of your choice.',textLife:'REPLY LIFETIME',pName:'YOUR NAME',pGender:'YOUR GENDER',pAge:'YOUR AGE'},
+ru:{scanText:'СКАН-ЛИНИИ ТОЛЬКО НА ТЕКСТЕ',stdNote:'СТАНДАРТ сохраняет исходные цвета всех элементов дисплея.',cstNote:'СВОЙ красит все активные пиксели в один выбранный цвет.',textLife:'ВРЕМЯ ЖИЗНИ ОТВЕТА',pName:'ВАШЕ ИМЯ',pGender:'ВАШ ПОЛ',pAge:'ВАШ ВОЗРАСТ'},
+uk:{scanText:'СКАН-ЛІНІЇ ЛИШЕ НА ТЕКСТІ',stdNote:'СТАНДАРТ зберігає початкові кольори всіх елементів.',cstNote:'ВЛАСНИЙ фарбує всі активні пікселі в один обраний колір.',textLife:'ЧАС ЖИТТЯ ВІДПОВІДІ',pName:'ВАШЕ ІМ’Я',pGender:'ВАША СТАТЬ',pAge:'ВАШ ВІК'},
+de:{scanText:'SCANLINES NUR AUF TEXT',stdNote:'STANDARD behält die Originalfarben aller Elemente.',cstNote:'EIGENE färbt alle aktiven Pixel in einer Wunschfarbe.',textLife:'ANTWORT-ANZEIGEDAUER',pName:'DEIN NAME',pGender:'DEIN GESCHLECHT',pAge:'DEIN ALTER'},
+fr:{scanText:'SCANLINES SUR LE TEXTE SEUL',stdNote:'STANDARD garde les couleurs d’origine de chaque élément.',cstNote:'PERSO peint tous les pixels actifs d’une couleur au choix.',textLife:'DURÉE DES RÉPONSES',pName:'VOTRE NOM',pGender:'VOTRE GENRE',pAge:'VOTRE ÂGE'},
+es:{scanText:'SCANLINES SOLO EN TEXTO',stdNote:'ESTÁNDAR mantiene los colores originales de cada elemento.',cstNote:'PERSONAL pinta todos los píxeles activos de un color a elegir.',textLife:'DURACIÓN DE RESPUESTAS',pName:'TU NOMBRE',pGender:'TU GÉNERO',pAge:'TU EDAD'},
+it:{scanText:'SCANLINE SOLO SUL TESTO',stdNote:'STANDARD mantiene i colori originali di ogni elemento.',cstNote:'CUSTOM colora tutti i pixel attivi di un colore a scelta.',textLife:'DURATA DELLE RISPOSTE',pName:'IL TUO NOME',pGender:'IL TUO GENERE',pAge:'LA TUA ETÀ'},
+pt:{scanText:'SCANLINES SÓ NO TEXTO',stdNote:'PADRÃO mantém as cores originais de cada elemento.',cstNote:'CUSTOM pinta todos os pixels ativos de uma cor à escolha.',textLife:'DURAÇÃO DAS RESPOSTAS',pName:'SEU NOME',pGender:'SEU GÊNERO',pAge:'SUA IDADE'},
+pl:{scanText:'SCANLINES TYLKO NA TEKŚCIE',stdNote:'STANDARD zachowuje oryginalne kolory wszystkich elementów.',cstNote:'WŁASNY maluje aktywne piksele jednym wybranym kolorem.',textLife:'CZAS ŻYCIA ODPOWIEDZI',pName:'TWOJE IMIĘ',pGender:'TWOJA PŁEĆ',pAge:'TWÓJ WIEK'},
+tr:{scanText:'YALNIZCA METİNDE TARAMA',stdNote:'STANDART her öğenin özgün renklerini korur.',cstNote:'ÖZEL tüm aktif pikselleri seçtiğin tek renge boyar.',textLife:'YANIT GÖRÜNME SÜRESİ',pName:'ADINIZ',pGender:'CİNSİYETİNİZ',pAge:'YAŞINIZ'},
+zh:{scanText:'仅对文字加扫描线',stdNote:'标准：保留所有元素的原始颜色。',cstNote:'自定义：把所有活动像素涂成你选择的单一颜色。',textLife:'回复停留时间',pName:'你的姓名',pGender:'你的性别',pAge:'你的年龄'},
+ja:{scanText:'テキストのみ走査線',stdNote:'標準：各要素の元の色を保持します。',cstNote:'カスタム：全アクティブピクセルを選んだ1色で塗ります。',textLife:'返答の表示時間',pName:'あなたの名前',pGender:'あなたの性別',pAge:'あなたの年齢'},
+ko:{scanText:'텍스트에만 스캔라인',stdNote:'표준: 모든 요소의 원래 색을 유지합니다.',cstNote:'사용자: 활성 픽셀을 선택한 한 가지 색으로 칠합니다.',textLife:'답변 표시 시간',pName:'당신의 이름',pGender:'당신의 성별',pAge:'당신의 나이'},
+hi:{scanText:'केवल टेक्स्ट पर स्कैनलाइन',stdNote:'मानक: सभी तत्वों के मूल रंग रखता है।',cstNote:'कस्टम: सभी सक्रिय पिक्सेल एक चुने रंग में रँगता है।',textLife:'जवाब दिखने की अवधि',pName:'आपका नाम',pGender:'आपका लिंग',pAge:'आपकी उम्र'},
+ar:{scanText:'خطوط المسح على النص فقط',stdNote:'قياسي: يحافظ على الألوان الأصلية لكل عنصر.',cstNote:'مخصص: يلوّن كل البكسلات النشطة بلون واحد تختاره.',textLife:'مدة بقاء الرد',pName:'اسمك',pGender:'جنسك',pAge:'عمرك'}
+};
+Object.keys(I18N_EXT3).forEach(l=>Object.assign(I18N[l],I18N_EXT3[l]));
+/* i18n: batch 4 — tabs, subs, sounds, slash, memory, onboarding buttons, placeholder phrases */
+const I18N_EXT4={
+en:{tabTxt:'TEXT',tabMem:'MEMORY',stdSub:'default',cstSub:'customize',sounds:'SOUND EFFECTS',cmd:'SLASH COMMANDS',memNotes:'LONG-TERM MEMORY (LOCAL ONLY)',memAdd:'add a note to remember…',memClear:'CLEAR ALL',skip:'SKIP',gm:'MALE',gf:'FEMALE',gn:'NEUTRAL',phs:['Type a message…','Say something to Tomi…','Write to Tomi…','Reply to Tomi…','Talk to me…','Your message…']},
+ru:{tabTxt:'ТЕКСТ',tabMem:'ПАМЯТЬ',stdSub:'по умолчанию',cstSub:'кастомизация',sounds:'ЗВУКИ БОТА',cmd:'СЛЭШ-КОМАНДЫ',memNotes:'ДОЛГОСРОЧНАЯ ПАМЯТЬ (ТОЛЬКО ЛОКАЛЬНО)',memAdd:'добавить заметку для запоминания…',memClear:'ОЧИСТИТЬ ВСЁ',skip:'ПРОПУСТИТЬ',gm:'МУЖСКОЙ',gf:'ЖЕНСКИЙ',gn:'НЕЙТРАЛЬНО',phs:['Ввод сообщения…','Скажи что-нибудь Томи…','Напиши Томи…','Ответь Томи…','Поговори со мной…','Твоё сообщение…']},
+uk:{tabTxt:'ТЕКСТ',tabMem:'ПАМ’ЯТЬ',stdSub:'за замовчуванням',cstSub:'кастомізація',sounds:'ЗВУКИ БОТА',cmd:'СЛЕШ-КОМАНДИ',memNotes:'ДОВГОСТРОКОВА ПАМ’ЯТЬ (ЛИШЕ ЛОКАЛЬНО)',memAdd:'додати нотатку для запам’ятовування…',memClear:'ОЧИСТИТИ ВСЕ',skip:'ПРОПУСТИТИ',gm:'ЧОЛОВІЧИЙ',gf:'ЖІНОЧИЙ',gn:'НЕЙТРАЛЬНО',phs:['Введи повідомлення…','Скажи щось Томі…','Напиши Томі…','Відповідай Томі…','Поговори зі мною…','Твоє повідомлення…']},
+de:{tabTxt:'TEXT',tabMem:'SPEICHER',stdSub:'Standard',cstSub:'anpassen',sounds:'SOUNDEFFEKTE',cmd:'SLASH-BEFEHLE',memNotes:'LANGZEITGEDÄCHTNIS (NUR LOKAL)',memAdd:'Notiz zum Merken hinzufügen…',memClear:'ALLES LÖSCHEN',skip:'ÜBERSPRINGEN',gm:'MÄNNLICH',gf:'WEIBLICH',gn:'NEUTRAL',phs:['Nachricht eingeben…','Sag Tomi etwas…','Schreib Tomi…','Antworte Tomi…','Sprich mit mir…','Deine Nachricht…']},
+fr:{tabTxt:'TEXTE',tabMem:'MÉMOIRE',stdSub:'par défaut',cstSub:'personnaliser',sounds:'EFFETS SONORES',cmd:'COMMANDES SLASH',memNotes:'MÉMOIRE LONG TERME (LOCAL SEULEMENT)',memAdd:'ajouter une note à retenir…',memClear:'TOUT EFFACER',skip:'PASSER',gm:'MASCULIN',gf:'FÉMININ',gn:'NEUTRE',phs:['Saisir un message…','Dis quelque chose à Tomi…','Écris à Tomi…','Réponds à Tomi…','Parle-moi…','Ton message…']},
+es:{tabTxt:'TEXTO',tabMem:'MEMORIA',stdSub:'por defecto',cstSub:'personalizar',sounds:'EFECTOS DE SONIDO',cmd:'COMANDOS SLASH',memNotes:'MEMORIA A LARGO PLAZO (SOLO LOCAL)',memAdd:'añadir una nota para recordar…',memClear:'BORRAR TODO',skip:'OMITIR',gm:'MASCULINO',gf:'FEMENINO',gn:'NEUTRO',phs:['Escribe un mensaje…','Dile algo a Tomi…','Escríbele a Tomi…','Responde a Tomi…','Háblame…','Tu mensaje…']},
+it:{tabTxt:'TESTO',tabMem:'MEMORIA',stdSub:'predefinito',cstSub:'personalizza',sounds:'EFFETTI SONORI',cmd:'COMANDI SLASH',memNotes:'MEMORIA A LUNGO TERMINE (SOLO LOCALE)',memAdd:'aggiungi una nota da ricordare…',memClear:'CANCELLA TUTTO',skip:'SALTA',gm:'MASCHILE',gf:'FEMMINILE',gn:'NEUTRO',phs:['Scrivi un messaggio…','Di’ qualcosa a Tomi…','Scrivi a Tomi…','Rispondi a Tomi…','Parlami…','Il tuo messaggio…']},
+pt:{tabTxt:'TEXTO',tabMem:'MEMÓRIA',stdSub:'padrão',cstSub:'personalizar',sounds:'EFEITOS SONOROS',cmd:'COMANDOS SLASH',memNotes:'MEMÓRIA DE LONGO PRAZO (SÓ LOCAL)',memAdd:'adicionar uma nota para lembrar…',memClear:'LIMPAR TUDO',skip:'PULAR',gm:'MASCULINO',gf:'FEMININO',gn:'NEUTRO',phs:['Digite uma mensagem…','Diga algo ao Tomi…','Escreva ao Tomi…','Responda ao Tomi…','Fale comigo…','Sua mensagem…']},
+pl:{tabTxt:'TEKST',tabMem:'PAMIĘĆ',stdSub:'domyślnie',cstSub:'personalizacja',sounds:'EFEKTY DŹWIĘKOWE',cmd:'KOMENDY SLASH',memNotes:'PAMIĘĆ DŁUGOTRWAŁA (TYLKO LOKALNIE)',memAdd:'dodaj notatkę do zapamiętania…',memClear:'WYCZYŚĆ WSZYSTKO',skip:'POMIŃ',gm:'MĘSKI',gf:'ŻEŃSKI',gn:'NEUTRALNIE',phs:['Wpisz wiadomość…','Powiedz coś Tomiemu…','Napisz do Tomiego…','Odpowiedz Tomiemu…','Porozmawiaj ze mną…','Twoja wiadomość…']},
+tr:{tabTxt:'METİN',tabMem:'BELLEK',stdSub:'varsayılan',cstSub:'özelleştir',sounds:'SES EFEKTLERİ',cmd:'SLASH KOMUTLARI',memNotes:'UZUN SÜRELİ BELLEK (YALNIZCA YEREL)',memAdd:'hatırlanacak bir not ekle…',memClear:'TÜMÜNÜ SİL',skip:'ATLA',gm:'ERKEK',gf:'KADIN',gn:'NÖTR',phs:['Mesaj yaz…','Tomi’ye bir şey söyle…','Tomi’ye yaz…','Tomi’ye yanıt ver…','Benimle konuş…','Mesajın…']},
+zh:{tabTxt:'文字',tabMem:'记忆',stdSub:'默认',cstSub:'自定义',sounds:'音效',cmd:'斜杠命令',memNotes:'长期记忆（仅本地）',memAdd:'添加要记住的笔记…',memClear:'清空全部',skip:'跳过',gm:'男性',gf:'女性',gn:'中性',phs:['输入消息…','对Tomi说点什么…','给Tomi写…','回复Tomi…','和我聊聊…','你的消息…']},
+ja:{tabTxt:'テキスト',tabMem:'メモリー',stdSub:'デフォルト',cstSub:'カスタム',sounds:'効果音',cmd:'スラッシュコマンド',memNotes:'長期記憶（ローカルのみ）',memAdd:'覚えてほしいメモを追加…',memClear:'すべて消去',skip:'スキップ',gm:'男性',gf:'女性',gn:'中立',phs:['メッセージを入力…','Tomiに話しかけて…','Tomiに書いて…','Tomiに返事して…','話しかけてね…','メッセージ…']},
+ko:{tabTxt:'텍스트',tabMem:'메모리',stdSub:'기본',cstSub:'커스텀',sounds:'효과음',cmd:'슬래시 명령',memNotes:'장기 기억(로컬 전용)',memAdd:'기억할 메모 추가…',memClear:'모두 지우기',skip:'건너뛰기',gm:'남성',gf:'여성',gn:'중립',phs:['메시지 입력…','Tomi에게 말해봐…','Tomi에게 쓰기…','Tomi에게 답하기…','나와 이야기해…','메시지…']},
+hi:{tabTxt:'टेक्स्ट',tabMem:'मेमोरी',stdSub:'डिफ़ॉल्ट',cstSub:'कस्टमाइज़',sounds:'ध्वनि प्रभाव',cmd:'स्लैश कमांड',memNotes:'दीर्घकालिक स्मृति (केवल लोकल)',memAdd:'याद रखने के लिए नोट जोड़ें…',memClear:'सब साफ़ करें',skip:'छोड़ें',gm:'पुरुष',gf:'महिला',gn:'तटस्थ',phs:['संदेश लिखें…','Tomi से कुछ कहें…','Tomi को लिखें…','Tomi को जवाब दें…','मुझसे बात करें…','आपका संदेश…']},
+ar:{tabTxt:'النص',tabMem:'الذاكرة',stdSub:'افتراضي',cstSub:'تخصيص',sounds:'مؤثرات صوتية',cmd:'أوامر السلاش',memNotes:'ذاكرة طويلة المدى (محليًا فقط)',memAdd:'أضف ملاحظة للتذكر…',memClear:'مسح الكل',skip:'تخطي',gm:'ذكر',gf:'أنثى',gn:'محايد',phs:['اكتب رسالة…','قل شيئًا لتومي…','اكتب لتومي…','رُدّ على تومي…','تحدث معي…','رسالتك…']}
+};
+Object.keys(I18N_EXT4).forEach(l=>Object.assign(I18N[l],I18N_EXT4[l]));
+/* i18n: batch 5 — new settings tabs */
+const I18N_EXT5={
+en:{tabDsp:'DISPLAY',tabFx:'EFFECTS',tabFace:'FACE'},ru:{tabDsp:'ДИСПЛЕЙ',tabFx:'ЭФФЕКТЫ',tabFace:'ЛИЦО'},
+uk:{tabDsp:'ДИСПЛЕЙ',tabFx:'ЕФЕКТИ',tabFace:'ОБЛИЧЧЯ'},de:{tabDsp:'DISPLAY',tabFx:'EFFEKTE',tabFace:'GESICHT'},
+fr:{tabDsp:'ÉCRAN',tabFx:'EFFETS',tabFace:'VISAGE'},es:{tabDsp:'PANTALLA',tabFx:'EFECTOS',tabFace:'CARA'},
+it:{tabDsp:'SCHERMO',tabFx:'EFFETTI',tabFace:'VOLTO'},pt:{tabDsp:'TELA',tabFx:'EFEITOS',tabFace:'ROSTO'},
+pl:{tabDsp:'EKRAN',tabFx:'EFEKTY',tabFace:'TWARZ'},tr:{tabDsp:'EKRAN',tabFx:'EFEKTLER',tabFace:'YÜZ'},
+zh:{tabDsp:'显示',tabFx:'效果',tabFace:'脸部'},ja:{tabDsp:'画面',tabFx:'効果',tabFace:'顔'},
+ko:{tabDsp:'화면',tabFx:'효과',tabFace:'얼굴'},hi:{tabDsp:'डिस्प्ले',tabFx:'प्रभाव',tabFace:'चेहरा'},
+ar:{tabDsp:'الشاشة',tabFx:'التأثيرات',tabFace:'الوجه'}
+};
+Object.keys(I18N_EXT5).forEach(l=>Object.assign(I18N[l],I18N_EXT5[l]));
+/* i18n: batch 6 — auth & backend */
+const I18N_EXT6={
+en:{obEmail:'Your email for login?',obPass:'Password? (input is hidden)',obReg:'No account found. Register with this email?',authOk:'Logged in{email}!',login:'LOG IN',logout:'LOG OUT',memMode:'SERVER MEMORY MODE',useBk:'CHAT VIA BACKEND',regBtn:'REGISTER',retry:'RETRY'},
+ru:{obEmail:'Твой email для входа?',obPass:'Пароль? (ввод скрыт)',obReg:'Аккаунт не найден. Зарегистрировать с этим email?',authOk:'Вход выполнен{email}!',login:'ВОЙТИ',logout:'ВЫЙТИ',memMode:'РЕЖИМ ПАМЯТИ НА СЕРВЕРЕ',useBk:'ЧАТ ЧЕРЕЗ БЭКЕНД',regBtn:'РЕГИСТРАЦИЯ',retry:'ПОВТОРИТЬ'},
+uk:{obEmail:'Твій email для входу?',obPass:'Пароль? (ввід приховано)',obReg:'Акаунт не знайдено. Зареєструвати з цим email?',authOk:'Вхід виконано{email}!',login:'УВІЙТИ',logout:'ВИЙТИ',memMode:'РЕЖИМ ПАМ’ЯТІ НА СЕРВЕРІ',useBk:'ЧАТ ЧЕРЕЗ БЕКЕНД',regBtn:'РЕЄСТРАЦІЯ',retry:'ПОВТОРИТИ'},
+de:{obEmail:'Deine E-Mail für den Login?',obPass:'Passwort? (Eingabe verborgen)',obReg:'Kein Konto gefunden. Mit dieser E-Mail registrieren?',authOk:'Eingeloggt{email}!',login:'ANMELDEN',logout:'ABMELDEN',memMode:'SERVER-SPEICHERMODUS',useBk:'CHAT ÜBER BACKEND',regBtn:'REGISTRIEREN',retry:'ERNEUT'},
+fr:{obEmail:'Ton e-mail pour te connecter ?',obPass:'Mot de passe ? (saisie masquée)',obReg:'Aucun compte trouvé. S’inscrire avec cet e-mail ?',authOk:'Connecté{email} !',login:'CONNEXION',logout:'DÉCONNEXION',memMode:'MÉMOIRE CÔTÉ SERVEUR',useBk:'CHAT VIA BACKEND',regBtn:'S’INSCRIRE',retry:'RÉESSAYER'},
+es:{obEmail:'¿Tu email para entrar?',obPass:'¿Contraseña? (entrada oculta)',obReg:'No hay cuenta. ¿Registrarse con este email?',authOk:'¡Sesión iniciada{email}!',login:'ENTRAR',logout:'SALIR',memMode:'MEMORIA EN SERVIDOR',useBk:'CHAT VÍA BACKEND',regBtn:'REGISTRARSE',retry:'REINTENTAR'},
+it:{obEmail:'La tua email per accedere?',obPass:'Password? (input nascosto)',obReg:'Nessun account. Registrarsi con questa email?',authOk:'Accesso effettuato{email}!',login:'ACCEDI',logout:'ESCI',memMode:'MEMORIA SUL SERVER',useBk:'CHAT VIA BACKEND',regBtn:'REGISTRATI',retry:'RIPROVA'},
+pt:{obEmail:'Seu email para entrar?',obPass:'Senha? (entrada oculta)',obReg:'Conta não encontrada. Registrar com este email?',authOk:'Conectado{email}!',login:'ENTRAR',logout:'SAIR',memMode:'MEMÓRIA NO SERVIDOR',useBk:'CHAT VIA BACKEND',regBtn:'REGISTRAR',retry:'TENTAR DE NOVO'},
+pl:{obEmail:'Twój e-mail do logowania?',obPass:'Hasło? (wpis ukryty)',obReg:'Brak konta. Zarejestrować z tym e-mailem?',authOk:'Zalogowano{email}!',login:'ZALOGUJ',logout:'WYLOGUJ',memMode:'PAMIĘĆ NA SERWERZE',useBk:'CZAT PRZEZ BACKEND',regBtn:'REJESTRACJA',retry:'PONÓW'},
+tr:{obEmail:'Giriş için e-postan?',obPass:'Şifre? (girdi gizli)',obReg:'Hesap yok. Bu e-postayla kayıt olalım mı?',authOk:'Giriş yapıldı{email}!',login:'GİRİŞ',logout:'ÇIKIŞ',memMode:'SUNUCU BELLEK MODU',useBk:'BACKEND ÜZERİNDEN SOHBET',regBtn:'KAYIT OL',retry:'TEKRAR'},
+zh:{obEmail:'登录邮箱？',obPass:'密码？（输入已隐藏）',obReg:'未找到账户。用此邮箱注册？',authOk:'已登录{email}！',login:'登录',logout:'退出',memMode:'服务器记忆模式',useBk:'通过后端聊天',regBtn:'注册',retry:'重试'},
+ja:{obEmail:'ログイン用メールは？',obPass:'パスワードは？（入力は非表示）',obReg:'アカウントがありません。このメールで登録する？',authOk:'ログインしました{email}！',login:'ログイン',logout:'ログアウト',memMode:'サーバー記憶モード',useBk:'バックエンド経由チャット',regBtn:'登録',retry:'再試行'},
+ko:{obEmail:'로그인 이메일은?',obPass:'비밀번호는? (입력 숨김)',obReg:'계정이 없어요. 이 이메일로 가입할까요?',authOk:'로그인 완료{email}!',login:'로그인',logout:'로그아웃',memMode:'서버 메모리 모드',useBk:'백엔드로 채팅',regBtn:'가입',retry:'다시'},
+hi:{obEmail:'लॉगिन के लिए ईमेल?',obPass:'पासवर्ड? (इनपुट छिपा है)',obReg:'खाता नहीं मिला। इस ईमेल से रजिस्टर करें?',authOk:'लॉगिन हो गया{email}!',login:'लॉगिन',logout:'लॉगआउट',memMode:'सर्वर मेमोरी मोड',useBk:'बैकएंड से चैट',regBtn:'रजिस्टर',retry:'फिर से'},
+ar:{obEmail:'بريدك للدخول؟',obPass:'كلمة المرور؟ (الإدخال مخفي)',obReg:'لا يوجد حساب. التسجيل بهذا البريد؟',authOk:'تم الدخول{email}!',login:'دخول',logout:'خروج',memMode:'وضع الذاكرة على الخادم',useBk:'الدردشة عبر الخادم',regBtn:'تسجيل',retry:'إعادة'}
+};
+Object.keys(I18N_EXT6).forEach(l=>Object.assign(I18N[l],I18N_EXT6[l]));
+/* i18n: batch 7 — slash command descriptions */
+const I18N_EXT7={
+en:{cdE:'show an emotion',cdW:'open a widget',cdA:'launch an app',cdG:'start a game',cdS:'ambient scene',cdT:'print text like a bot reply',cdSo:'play a bot sound',cdC:'clear chat history'},
+ru:{cdE:'показать эмоцию',cdW:'открыть виджет',cdA:'запустить приложение',cdG:'запустить игру',cdS:'фоновая сцена',cdT:'вывести текст как ответ бота',cdSo:'проиграть звук бота',cdC:'очистить историю чата'},
+uk:{cdE:'показати емоцію',cdW:'відкрити віджет',cdA:'запустити застосунок',cdG:'запустити гру',cdS:'фонова сцена',cdT:'вивести текст як відповідь бота',cdSo:'відтворити звук бота',cdC:'очистити історію чату'},
+de:{cdE:'Emotion zeigen',cdW:'Widget öffnen',cdA:'App starten',cdG:'Spiel starten',cdS:'Ambient-Szene',cdT:'Text wie eine Bot-Antwort anzeigen',cdSo:'Bot-Sound abspielen',cdC:'Chatverlauf löschen'},
+fr:{cdE:'afficher une émotion',cdW:'ouvrir un widget',cdA:'lancer une app',cdG:'lancer un jeu',cdS:'scène ambiante',cdT:'afficher un texte comme réponse',cdSo:'jouer un son du bot',cdC:'effacer l’historique'},
+es:{cdE:'mostrar una emoción',cdW:'abrir un widget',cdA:'lanzar una app',cdG:'iniciar un juego',cdS:'escena ambiental',cdT:'mostrar texto como respuesta',cdSo:'reproducir un sonido',cdC:'borrar el historial'},
+it:{cdE:'mostra un’emozione',cdW:'apri un widget',cdA:'avvia un’app',cdG:'avvia un gioco',cdS:'scena ambientale',cdT:'mostra testo come risposta',cdSo:'riproduci un suono',cdC:'cancella la cronologia'},
+pt:{cdE:'mostrar uma emoção',cdW:'abrir um widget',cdA:'abrir um app',cdG:'iniciar um jogo',cdS:'cena ambiente',cdT:'exibir texto como resposta',cdSo:'tocar um som do bot',cdC:'limpar o histórico'},
+pl:{cdE:'pokaż emocję',cdW:'otwórz widżet',cdA:'uruchom aplikację',cdG:'uruchom grę',cdS:'scena tła',cdT:'wyświetl tekst jak odpowiedź',cdSo:'odtwórz dźwięk bota',cdC:'wyczyść historię'},
+tr:{cdE:'duygu göster',cdW:'widget aç',cdA:'uygulama başlat',cdG:'oyun başlat',cdS:'ambiyans sahnesi',cdT:'metni bot yanıtı gibi göster',cdSo:'bot sesi çal',cdC:'sohbet geçmişini sil'},
+zh:{cdE:'显示情绪',cdW:'打开小组件',cdA:'启动应用',cdG:'开始游戏',cdS:'氛围场景',cdT:'像机器人回复一样显示文字',cdSo:'播放机器人音效',cdC:'清空聊天记录'},
+ja:{cdE:'感情を表示',cdW:'ウィジェットを開く',cdA:'アプリを起動',cdG:'ゲームを開始',cdS:'環境シーン',cdT:'ボットの返答のように表示',cdSo:'ボットの音を再生',cdC:'履歴を消去'},
+ko:{cdE:'감정 표시',cdW:'위젯 열기',cdA:'앱 실행',cdG:'게임 시작',cdS:'분위기 장면',cdT:'봇 답변처럼 텍스트 표시',cdSo:'봇 소리 재생',cdC:'대화 기록 지우기'},
+hi:{cdE:'भावना दिखाएँ',cdW:'विजेट खोलें',cdA:'ऐप चलाएँ',cdG:'गेम शुरू करें',cdS:'परिवेश दृश्य',cdT:'बॉट-जवाब की तरह टेक्स्ट दिखाएँ',cdSo:'बॉट ध्वनि बजाएँ',cdC:'चैट इतिहास साफ़ करें'},
+ar:{cdE:'إظهار مشاعر',cdW:'فتح ودجت',cdA:'تشغيل تطبيق',cdG:'بدء لعبة',cdS:'مشهد محيطي',cdT:'عرض نص كرد البوت',cdSo:'تشغيل صوت البوت',cdC:'مسح سجل الدردشة'}
+};
+Object.keys(I18N_EXT7).forEach(l=>Object.assign(I18N[l],I18N_EXT7[l]));
+const PERSONAS={
+  default:{l:'DEFAULT',p:''},
+  friendly:{l:'FRIENDLY',p:'Personality: warm, friendly and cheerful.'},
+  ironic:{l:'IRONIC',p:'Personality: witty and ironic, with light sarcasm.'},
+  cynical:{l:'CYNICAL',p:'Personality: dry, cynical and deadpan.'},
+  supportive:{l:'SUPPORTIVE',p:'Personality: encouraging, empathetic and supportive.'},
+  roast:{l:'ROAST',p:'Personality: playfully roast and tease the user all the time, but never be genuinely hurtful.'}
+};
+let S={
+  theme:'NEON',res:64,pix:'round',
+  persist:true,bg:true,scan:false,glitch:false,chroma:false,vin:false,noise:false,flicker:false,roll:false,
+  glowMode:'pixels',glowCustom:'#35f2d3',
+  pixMode:'standard',pixCustom:'#35f2d3',
+  textOverlay:true,fpsCap:0,morph:1,font:'pt',lang:'',
+  txtScale:1,lineSp:1.25,letterSp:.5,txtWeight:700,faceScale:1,split:true,
+  inter:false,ghost:false,scanText:false,textLife:7,
+  memory:[],soundsOn:true,cmdOn:true,
+  backendUrl:'http://localhost:3580',useBackend:false,authToken:'',authEmail:'',memMode:'summary',
+  showBrows:true,showMouth:true,showBlush:true,showPupils:true,headBob:true,
+  user:{name:'',gender:'',age:''},onboarded:false,
+  temp:0.7,topK:40,topP:0.95,sysOverride:'',
+  persona:'default',userProfile:'',hideText:false,
+  provider:'openai',
+  keys:{},models:{},voiceOn:false,voices:{openai:'nova',google:'Kore'}
+};
+try{const s=JSON.parse(localStorage.getItem('tomi_settings_v1'));if(s)S=Object.assign(S,s,{keys:Object.assign({},s.keys),models:Object.assign({},s.models),voices:Object.assign({openai:'nova',google:'Kore'},s.voices),user:Object.assign({name:'',gender:'',age:''},s.user||{})});}catch(e){}
+/* exportable settings (debug/provider secrets excluded) */
+const EXPORT_KEYS=['theme','res','pix','persist','bg','scan','glitch','chroma','vin','noise','flicker','roll','glowMode','glowCustom','pixMode','pixCustom','textOverlay','fpsCap','morph','font','lang','txtScale','lineSp','letterSp','txtWeight','faceScale','split','persona','userProfile','hideText','voiceOn','voices','user','onboarded','showBrows','showMouth','showBlush','showPupils','headBob','inter','ghost','scanText','textLife','memory','soundsOn','cmdOn'];
+if(!Array.isArray(S.memory))S.memory=[];
+if(!THEMES[S.theme])S.theme='NEON';
+if(!PERSONAS[S.persona])S.persona='default';
+if(!S.lang||!I18N[S.lang]){ // auto-detect from browser, fallback English
+  const cand=(navigator.languages||[navigator.language||'en']).map(l=>String(l).slice(0,2).toLowerCase());
+  S.lang=cand.find(c=>I18N[c])||'en';
+}
+Object.keys(PROVIDERS).forEach(p=>{if(!S.models[p])S.models[p]=PROVIDERS[p].model;if(S.keys[p]===undefined)S.keys[p]='';});
+function save(){localStorage.setItem('tomi_settings_v1',JSON.stringify(S));}
+function setTheme(name){S.theme=name;const[m,a]=THEMES[name];MAIN=hex2rgb(m);ACC=hex2rgb(a);document.documentElement.style.setProperty('--acc',m);save();}
+
+/* ---------- springs & emotions ---------- */
+function Spring(x){this.x=x;this.v=0;this.t=x;}
+Spring.prototype.step=function(dt){
+  const m=S.morph||1;
+  this.v+=(this.t-this.x)*130*m*m*dt;
+  this.v*=Math.exp(-13*m*dt);
+  this.x+=this.v*dt;
+};
+/* EMO-like proportions: big square-ish eyes, close together, tiny mouth */
+const EYE_DX=56;
+const BASE={eyeW:84,eyeH:84,eyeR:22,rot:0,lidT:.06,lidB:0,lidA:0,cres:0,browY:-64,browA:0,browOp:.85,heart:0,star:0,cross:0,blush:0,shake:0};
+const MBASE={mW:30,mCurve:7,mOpen:7,mY:0,mSkew:0};
+const GBASE={gbx:0,gby:0};
+const EMOTIONS={
+  'NEUTRAL':{},
+  /* neutral variations for idle rotation */
+  'CALM':{base:{lidT:.22,mCurve:10,mW:26,browY:-64}},
+  'MELLOW':{base:{gbx:-4,mCurve:4,mW:24,lidT:.14}},
+  'SOFT':{base:{cres:.15,mCurve:14,mW:30,blush:.15},L:{rot:3},R:{rot:-3}},
+  'HAPPY':{base:{cres:.55,mCurve:26,mW:46,blush:.55,browY:-72},L:{rot:5},R:{rot:-5}},
+  'LAUGHING':{base:{cres:.85,mW:40,mOpen:22,mCurve:6,blush:.4,browY:-74,shake:.08},L:{rot:6},R:{rot:-6}},
+  'EXCITED':{base:{star:1,mCurve:24,mW:44,blush:.5,browOp:0},L:{rot:5},R:{rot:-5},fx:'sparkle'},
+  'LOVE':{base:{heart:1,mCurve:22,mW:40,blush:.8,browOp:0},L:{rot:5},R:{rot:-5},fx:'hearts'},
+  'SURPRISED':{base:{eyeW:92,eyeH:98,eyeR:30,lidT:0,mW:20,mOpen:28,mCurve:0,browY:-88}},
+  'THINKING':{base:{gbx:9,gby:-7,mW:22,mCurve:2,mOpen:6,mY:5},L:{browY:-78},R:{lidT:.18},fx:'dots'},
+  'SMUG':{base:{mSkew:1,mCurve:9,mW:36},L:{lidT:.42,browA:-8},R:{lidT:.1,browY:-74}},
+  'SKEPTICAL':{base:{mCurve:-5,mW:32,mY:3},L:{lidT:.12,browY:-76},R:{lidT:.5,browA:-9}},
+  'SHY':{base:{gbx:-6,gby:9,lidT:.28,blush:.95,mW:26,mCurve:9,mSkew:.4,browY:-58}},
+  'WINK':{base:{mCurve:20,mW:42,blush:.35},R:{lidT:.96}},
+  'SAD':{base:{lidT:.45,mCurve:-20,mOpen:7,mW:32,browY:-54},L:{browA:-14},R:{browA:14}},
+  'CRYING':{base:{lidT:.55,mCurve:-16,mOpen:13,mW:28,browY:-52},L:{browA:-16},R:{browA:16},fx:'tears'},
+  'SCARED':{base:{eyeW:58,eyeH:62,lidT:0,mW:20,mOpen:13,browY:-82,shake:.22},fx:'sweat'},
+  'ANGRY':{base:{lidT:.42,mCurve:-10,mOpen:6,mW:28,browY:-46,browOp:1,shake:.14},L:{browA:18,lidA:15,rot:-3},R:{browA:-18,lidA:-15,rot:3}},
+  'DIZZY':{base:{cross:1,mW:22,mOpen:9,mCurve:-2,browOp:0,shake:.1}},
+  'SLEEPY':{base:{lidT:.62,mOpen:5,mW:24,mCurve:4,browY:-50}},
+  'SLEEPING':{base:{lidT:.94,browOp:0,mW:20,mOpen:5,mCurve:3,gby:3},fx:'zzz'},
+  'BORED':{base:{lidT:.52,gbx:-9,mW:22,mCurve:-2,browY:-54,browOp:.5}},
+  'CONFUSED':{base:{gbx:7,mW:22,mCurve:3,mSkew:.6,mY:4},L:{browY:-80,browA:-6},R:{lidT:.3,browA:6},fx:'dots'},
+  /* variants & in-between states for variety */
+  'SMILE':{base:{cres:.22,mCurve:16,mW:38,blush:.2},L:{rot:4},R:{rot:-4}},
+  'CONTENT':{base:{lidT:.34,cres:.28,mCurve:13,mW:34,blush:.3,browY:-68},L:{rot:4},R:{rot:-4}},
+  'PROUD':{base:{gby:-6,lidT:.3,mCurve:15,mW:40,mSkew:.3,browY:-70},L:{rot:4},R:{rot:-4}},
+  'CURIOUS':{base:{gbx:8,gby:-4,mW:22,mCurve:6,mOpen:8},L:{eyeH:90,browY:-80},R:{eyeH:74,lidT:.15}},
+  'PLEADING':{base:{eyeW:88,eyeH:92,gby:-8,mW:22,mCurve:-6,blush:.4},L:{browA:-12,browY:-78},R:{browA:12,browY:-78}},
+  'DETERMINED':{base:{lidT:.28,mCurve:10,mW:36,browOp:1},L:{browA:14,lidA:8},R:{browA:-14,lidA:-8}},
+  'ANNOYED':{base:{lidT:.45,mCurve:-6,mW:32,mY:3},L:{browA:8},R:{browA:-8}},
+  'GRUMPY':{base:{lidT:.5,mCurve:-13,mW:34,browY:-48,browOp:1},L:{browA:12},R:{browA:-12}},
+  'WORRIED':{base:{lidT:.18,mCurve:-9,mW:24,mOpen:6,gby:-3},L:{browA:-10,browY:-74},R:{browA:10,browY:-74}},
+  'ECSTATIC':{base:{cres:.75,mW:48,mOpen:20,mCurve:10,blush:.6,browY:-78},L:{rot:6},R:{rot:-6},fx:'sparkle'},
+  'GIGGLING':{base:{cres:.8,mW:34,mOpen:14,mCurve:8,blush:.5,shake:.06,mSkew:.4},L:{rot:5},R:{rot:-5}},
+  'RELIEVED':{base:{lidT:.4,cres:.2,mCurve:12,mW:34,browY:-58},fx:'sweat'},
+  'TIRED':{base:{lidT:.58,gby:4,mCurve:-4,mW:26,browY:-52,browOp:.6}},
+  'FOCUSED':{base:{lidT:.3,lidB:.12,mW:22,mCurve:0,mOpen:5,browY:-58,browOp:1},L:{browA:6},R:{browA:-6}},
+  'SUSPICIOUS':{base:{gbx:-8,mW:26,mCurve:-4,mSkew:.5},L:{lidT:.25,browY:-70},R:{lidT:.55,browA:-8}},
+  'MISCHIEVOUS':{base:{mSkew:.8,mCurve:12,mW:38,cres:.15},L:{lidT:.35,browA:-10},R:{browY:-76}},
+  'NERVOUS':{base:{eyeW:64,eyeH:70,mW:30,mCurve:-6,mSkew:.6,shake:.1,gbx:5},L:{browA:-8,browY:-72},R:{browA:8,browY:-72},fx:'sweat'},
+  'DREAMY':{base:{gby:-9,gbx:4,lidT:.25,mCurve:14,mW:30,blush:.45},fx:'sparkle'},
+  'AMAZED':{base:{eyeW:96,eyeH:96,eyeR:34,lidT:0,mW:26,mOpen:22,browY:-90,star:.45}},
+  /* alt takes on existing moods */
+  'CHEERFUL':{base:{cres:.4,mW:44,mOpen:16,mCurve:12,blush:.4,browY:-74},L:{rot:5},R:{rot:-5}},
+  'TRIUMPHANT':{base:{gby:-7,cres:.35,mW:46,mOpen:12,mCurve:14,browY:-72,mSkew:.2},L:{rot:5},R:{rot:-5},fx:'sparkle'},
+  'PLAYFUL':{base:{mSkew:.7,mCurve:16,mW:42,mOpen:10,blush:.3},L:{cres:.5,rot:6},R:{browY:-76,rot:-4}},
+  'FLIRTY':{base:{lidT:.32,mSkew:.6,mCurve:14,mW:36,blush:.85,gbx:4},R:{lidT:.5}},
+  'STUNNED':{base:{eyeW:94,eyeH:94,eyeR:32,lidT:0,mW:16,mOpen:8,mCurve:0,browY:-84,browOp:.4}},
+  'PENSIVE':{base:{gbx:-8,gby:-6,mW:24,mCurve:0,mOpen:5,browY:-60,lidT:.22},fx:'dots'},
+  'MELANCHOLY':{base:{lidT:.4,gbx:-7,gby:5,mCurve:-12,mW:28,browY:-56},L:{browA:-10},R:{browA:10}},
+  'SOBBING':{base:{lidT:.6,lidB:.25,mCurve:-14,mOpen:18,mW:30,browY:-50,shake:.08},L:{browA:-16},R:{browA:16},fx:'tears'},
+  'TERRIFIED':{base:{eyeW:46,eyeH:50,lidT:0,mW:30,mOpen:20,browY:-86,shake:.3},fx:'sweat'},
+  'FURIOUS':{base:{lidT:.5,mW:34,mOpen:18,mCurve:-6,browY:-42,browOp:1,shake:.22},L:{browA:22,lidA:18,rot:-5},R:{browA:-22,lidA:-18,rot:5}},
+  'SNOOZY':{base:{mW:26,mOpen:20,gby:3,browOp:.4},L:{lidT:.85},R:{lidT:.5},fx:'zzz'},
+  /* animated activity states (props & per-frame motion added in code) */
+  'YAWNING':{base:{lidT:.72,mW:24,mOpen:26,browY:-54,browOp:.5,gby:2}},
+  'COUGHING':{base:{lidT:.6,mW:22,mOpen:10,shake:.22,browY:-52}},
+  'COLD':{base:{lidT:.3,mW:30,mCurve:-6,mSkew:.4,shake:.28,browY:-60},fx:'flake'},
+  'HOT':{base:{lidT:.5,mW:26,mOpen:15,blush:1,browY:-56},fx:'sweat'},
+  'SICK':{base:{lidT:.55,mCurve:-10,mW:26,mSkew:.3,browY:-58,gby:3},L:{browA:-10},R:{browA:10}},
+  'NAUSEOUS':{base:{lidT:.45,cross:.35,mCurve:-8,mW:28,mSkew:.6,shake:.16,gby:4}},
+  'SINGING':{base:{cres:.6,mW:26,mOpen:24,browY:-72},fx:'notes'},
+  'EATING':{base:{cres:.5,mW:24,mOpen:12,blush:.3}},
+  'CODING':{base:{lidT:.3,lidB:.1,gby:6,mW:20,mCurve:2,mOpen:5,browY:-60},fx:'code'},
+  'SHOOTING':{base:{mW:26,mCurve:4,mSkew:.5,browOp:1},L:{lidT:.15,browA:12},R:{lidT:.75,browA:-16},fx:'pew'},
+  'HIT':{base:{cross:.85,mW:26,mCurve:-10,mOpen:12,shake:.32,browOp:0}},
+  'PARTY':{base:{cres:.7,mW:36,mOpen:18,mCurve:8,blush:.4,browY:-76},fx:'notes'},
+  'VIBING':{base:{lidT:.55,mCurve:12,mW:30,blush:.3,browY:-62},fx:'notes'}
+};
+const TRANSIENT={YAWNING:2600,COUGHING:2300,HIT:1900}; // auto-revert states
+const KEYS=Object.keys(BASE),MKEYS=Object.keys(MBASE),emoNames=Object.keys(EMOTIONS);
+const sides={L:{},R:{}},mouth={},GB={gbx:new Spring(0),gby:new Spring(0)};
+KEYS.forEach(k=>{sides.L[k]=new Spring(BASE[k]);sides.R[k]=new Spring(BASE[k]);});
+MKEYS.forEach(k=>{mouth[k]=new Spring(MBASE[k]);});
+let fxType='',curEmotion='NEUTRAL';
+function setEmotion(name){
+  curEmotion=name;
+  const d=EMOTIONS[name]||{};
+  ['L','R'].forEach(s=>{
+    const t=Object.assign({},BASE,d.base||{},d[s]||{});
+    KEYS.forEach(k=>sides[s][k].t=t[k]);
+  });
+  const m=Object.assign({},MBASE,d.base||{});
+  MKEYS.forEach(k=>mouth[k].t=m[k]);
+  const g=Object.assign({},GBASE,d.base||{});
+  GB.gbx.t=g.gbx;GB.gby.t=g.gby;
+  if(name==='SLEEPING'||name==='SNOOZY'){gz.x.t=0;gz.y.t=0;} // no wandering gaze while asleep
+  fxType=d.fx||'';
+}
+
+/* ---------- particles ---------- */
+let parts=[],lastSpawn=0;
+const FX_IV={hearts:420,sparkle:150,tears:320,zzz:900,sweat:1500,dots:520,flake:420,notes:380,code:430,pew:240};
+function spawnFx(now){
+  if(!fxType||now-lastSpawn<FX_IV[fxType])return;
+  lastSpawn=now;
+  const R=Math.random;
+  if(fxType==='hearts')parts.push({t:'heart',x:150+R()*180,y:205,vx:(R()-.5)*14,vy:-34-R()*22,s:9+R()*8,life:2.2,age:0});
+  else if(fxType==='sparkle')parts.push({t:'spark',x:110+R()*260,y:40+R()*170,vx:0,vy:0,s:4+R()*6,life:.7,age:0,rot:R()*3});
+  else if(fxType==='tears')parts.push({t:'tear',x:240+(R()<.5?-1:1)*EYE_DX+(R()-.5)*16,y:146,vx:(R()-.5)*6,vy:60,s:5+R()*2,life:1.3,age:0});
+  else if(fxType==='zzz')parts.push({t:'zzz',x:312,y:62,vx:13,vy:-19,s:14+R()*8,life:2.4,age:0});
+  else if(fxType==='sweat')parts.push({t:'tear',x:172,y:66,vx:-3,vy:30,s:7,life:1.6,age:0});
+  else if(fxType==='dots')parts.push({t:'dot',x:284+R()*18,y:52,vx:2,vy:-15,s:3.5+R()*3,life:1.5,age:0});
+  else if(fxType==='flake')parts.push({t:'flake',x:120+R()*240,y:14,vx:(R()-.5)*8,vy:26+R()*18,s:11+R()*7,life:2.6,age:0});
+  else if(fxType==='notes')parts.push({t:'note',x:270+R()*40,y:150,vx:16+R()*14,vy:-26-R()*16,s:15+R()*9,life:1.9,age:0,ch:R()<.5?'♪':'♫'});
+  else if(fxType==='code')parts.push({t:'code',x:150+R()*180,y:200,vx:(R()-.5)*10,vy:-22-R()*12,s:11+R()*4,life:1.7,age:0,ch:['</>','{;}','101','0x1'][R()*4|0]});
+  else if(fxType==='pew')parts.push({t:'pew',x:330,y:132+(R()-.5)*24,vx:340,vy:0,s:14,life:.55,age:0});
+}
+function drawParts(c,dt,now){
+  parts=parts.filter(p=>(p.age+=dt)<p.life);
+  parts.forEach(p=>{
+    if(p.t==='tear')p.vy+=150*dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    const a=Math.max(0,1-p.age/p.life);
+    if(p.t==='heart')drawHeart(c,p.x,p.y,p.s*(1+.1*Math.sin(now/120)),C(ACC,a));
+    else if(p.t==='spark')drawStar(c,p.x,p.y,p.s*(1+.3*Math.sin(p.age*18)),p.rot+p.age*3,Math.random()<.5?GOLD:'#fff',a);
+    else if(p.t==='tear'){c.globalAlpha=a;c.fillStyle=DROP;c.beginPath();c.ellipse(p.x,p.y,p.s*.62,p.s,0,0,7);c.fill();c.globalAlpha=1;}
+    else if(p.t==='zzz'){c.globalAlpha=a;c.fillStyle=C(MAIN,1);c.font=`700 ${p.s|0}px monospace`;c.textAlign='center';c.fillText('z',p.x,p.y);c.globalAlpha=1;}
+    else if(p.t==='dot'){c.globalAlpha=a;c.fillStyle=C(MAIN,.9);c.beginPath();c.arc(p.x,p.y,p.s,0,7);c.fill();c.globalAlpha=1;}
+    else if(p.t==='flake'){c.globalAlpha=a;c.fillStyle=DROP;c.font=`${p.s|0}px monospace`;c.textAlign='center';c.fillText('❄',p.x,p.y);c.globalAlpha=1;}
+    else if(p.t==='note'){c.globalAlpha=a;c.fillStyle=C(ACC,1);c.font=`700 ${p.s|0}px monospace`;c.textAlign='center';c.fillText(p.ch,p.x,p.y);c.globalAlpha=1;}
+    else if(p.t==='code'){c.globalAlpha=a;c.fillStyle=C(MAIN,.9);c.font=`700 ${p.s|0}px monospace`;c.textAlign='center';c.fillText(p.ch,p.x,p.y);c.globalAlpha=1;}
+    else if(p.t==='pew'){c.globalAlpha=a;c.strokeStyle=GOLD;c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.s,p.y);c.stroke();c.globalAlpha=1;}
+  });
+}
+function drawHeart(c,x,y,s,col){
+  c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;
+  c.beginPath();c.moveTo(0,.38);
+  c.bezierCurveTo(.38,.1,.52,-.14,.28,-.34);c.bezierCurveTo(.1,-.46,0,-.3,0,-.16);
+  c.bezierCurveTo(0,-.3,-.1,-.46,-.28,-.34);c.bezierCurveTo(-.52,-.14,-.38,.1,0,.38);
+  c.closePath();c.fill();c.restore();
+}
+function drawStar(c,x,y,R,rot,col,a){
+  c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=a;c.fillStyle=col;c.beginPath();
+  for(let i=0;i<10;i++){const r=i%2?R*.45:R,an=i*Math.PI/5-Math.PI/2;c[i?'lineTo':'moveTo'](Math.cos(an)*r,Math.sin(an)*r);}
+  c.closePath();c.fill();c.restore();
+}
+
+/* ---------- face (logical 480x270 space) ---------- */
+const src=document.createElement('canvas');
+const sc=src.getContext('2d');
+const gz={x:new Spring(0),y:new Spring(0)};
+let nextSac=0,blinkStart=-1e9,nextBlink=2500;
+const view={f:1}; // fraction of viewport height available to the app
+/* two animated viewports: face zone and content zone (logical 480x270 each) */
+const faceV={cx:0,cy:0,k:1},contV={cx:0,cy:0,k:1};
+let viewsInit=false;
+function viewT(c,v){
+  c.setTransform(DPR*v.k,0,0,DPR*v.k,DPR*(v.cx-240*v.k),DPR*(v.cy-135*v.k));
+}
+function drawEye(c,side,now){
+  const P={};KEYS.forEach(k=>P[k]=sides[side][k].x);
+  const bt=now-blinkStart,blink=bt<240?1-Math.abs(bt-120)/120:0;
+  const gx=gz.x.x+GB.gbx.x,gy=gz.y.x+GB.gby.x;
+  const ex=240+(side==='L'?-EYE_DX:EYE_DX)+gx*.3,ey=105+gy*.3;
+  c.save();c.translate(ex,ey);c.rotate(P.rot*Math.PI/180);
+  const swap=Math.max(P.heart,P.star,P.cross),ea=1-swap;
+  if(ea>.02){
+    c.save();c.globalAlpha=ea;
+    c.beginPath();c.roundRect(-P.eyeW/2,-P.eyeH/2,P.eyeW,P.eyeH,Math.max(2,Math.min(P.eyeR,P.eyeW/2,P.eyeH/2)));
+    c.fillStyle=C(MAIN,1);c.fill();c.clip();
+    if(S.showPupils){ // EMO-style iris + glares (experimental toggle)
+      const pr=P.eyeW*.33,px=gx*.55,py=P.eyeH*.06+gy*.5;
+      c.fillStyle=`rgba(${MAIN.r*.55|0},${MAIN.g*.55|0},${MAIN.b*.55|0},.92)`;
+      c.beginPath();c.arc(px,py,pr,0,7);c.fill();
+      c.fillStyle='rgba(255,255,255,.85)';
+      c.beginPath();c.arc(px+pr*.48,py-pr*.48,pr*.34,0,7);c.fill();
+      c.fillStyle='rgba(255,255,255,.4)';
+      c.beginPath();c.arc(px-pr*.52,py+pr*.44,pr*.15,0,7);c.fill();
+    }
+    const lt=Math.max(P.lidT,blink),lb=Math.max(P.lidB,blink*.7);
+    c.fillStyle='#000';
+    if(lt>.01){
+      c.save();c.rotate(P.lidA*Math.PI/180);
+      c.fillRect(-P.eyeW*1.6,-P.eyeH*1.5,P.eyeW*3.2,P.eyeH*(1+lt)+1);
+      c.restore();
+    }
+    if(lb>.01)c.fillRect(-P.eyeW,P.eyeH/2-P.eyeH*lb,P.eyeW*2,P.eyeH*lb+1);
+    if(P.cres>.02){c.beginPath();c.arc(0,P.eyeH*.5*(1-P.cres)+P.eyeH*.15,P.eyeH*.65*P.cres+P.eyeW*.12,0,7);c.fill();}
+    c.restore();
+  }
+  if(P.heart>.02)drawHeart(c,0,0,P.eyeH*(1+.08*Math.sin(now/160)),C(ACC,P.heart));
+  if(P.star>.02)drawStar(c,0,0,P.eyeH*.55*(1+.06*Math.sin(now/140)),Math.sin(now/900)*.2,GOLD,P.star);
+  if(P.cross>.02){
+    c.save();c.globalAlpha=P.cross;c.strokeStyle=C(MAIN,1);c.lineWidth=10;c.lineCap='round';
+    const r=P.eyeW*.3;
+    c.beginPath();c.moveTo(-r,-r);c.lineTo(r,r);c.moveTo(r,-r);c.lineTo(-r,r);c.stroke();c.restore();
+  }
+  if(P.browOp>.02&&S.showBrows){
+    c.save();c.translate(0,P.browY);c.rotate(P.browA*Math.PI/180);
+    c.globalAlpha=P.browOp;c.strokeStyle=C(MAIN,1);c.lineWidth=9;c.lineCap='round';
+    c.beginPath();c.moveTo(-P.eyeW*.4,0);c.lineTo(P.eyeW*.4,0);c.stroke();c.restore();
+  }
+  if(P.blush>.02&&S.showBlush){
+    c.globalAlpha=P.blush*.85;c.fillStyle=C(ACC,.9);
+    c.beginPath();c.ellipse(0,P.eyeH*.62+6,24,11,0,0,7);c.fill();c.globalAlpha=1;
+  }
+  c.restore();
+}
+function drawFace(now,dt,k=1,ox=0,oy=0){
+  sc.save();sc.translate(ox,oy);sc.scale(k,k);
+  const shk=sides.L.shake.x;
+  if(shk>.02)sc.translate((Math.random()*2-1)*2.2*shk,(Math.random()*2-1)*1.8*shk);
+  const slp=curEmotion==='SLEEPING'?2:1;
+  if(S.headBob)sc.translate(0,Math.sin(now/(1100*slp))*3*slp); // breathing (deeper when sleeping)
+  drawEye(sc,'L',now);drawEye(sc,'R',now);
+  if(S.showMouth){
+    sc.save();sc.translate(240+(gz.x.x+GB.gbx.x)*.15,182+mouth.mY.x+(S.headBob?Math.sin(now/1400)*1.5:0));
+    sc.strokeStyle=C(MAIN,1);sc.fillStyle=C(MAIN,1);sc.lineCap='round';
+    if(mouth.mOpen.x>=18||(mouth.mW.x<26&&mouth.mOpen.x>=12)){
+      sc.beginPath();sc.ellipse(0,0,Math.max(6,mouth.mW.x*.5),Math.max(6,mouth.mOpen.x*.72),0,0,7);sc.fill();
+    }else{
+      sc.lineWidth=Math.max(5,mouth.mOpen.x);
+      sc.beginPath();sc.moveTo(-mouth.mW.x/2,mouth.mSkew.x*5);
+      sc.quadraticCurveTo(mouth.mSkew.x*13,mouth.mCurve.x*1.4,mouth.mW.x/2,-mouth.mSkew.x*5);sc.stroke();
+    }
+    sc.restore();
+  }
+  if(sides.L.cross.x>.1){
+    for(let i=0;i<3;i++){
+      const a=now/380+i*2.09;
+      drawStar(sc,240+Math.cos(a)*88,50+Math.sin(a)*20,7,a,GOLD,sides.L.cross.x*.9);
+    }
+  }
+  if(curEmotion==='SICK'){ // thermometer prop
+    sc.save();sc.translate(258,184);sc.rotate(.35);
+    sc.fillStyle='#dfe8ec';sc.beginPath();sc.roundRect(0,-4,44,8,4);sc.fill();
+    sc.fillStyle='#ff4d4d';sc.fillRect(24,-2.5,20,5);
+    sc.beginPath();sc.arc(46,0,7,0,7);sc.fill();
+    sc.restore();
+  }
+  if(curEmotion==='SINGING'){ // hand mic prop
+    sc.save();sc.translate(294,198);sc.rotate(-.5);
+    sc.fillStyle='#8f9ca3';sc.beginPath();sc.roundRect(-5,0,10,42,5);sc.fill();
+    sc.fillStyle='#dfe8ec';sc.beginPath();sc.arc(0,-7,13,0,7);sc.fill();
+    sc.restore();
+  }
+  spawnFx(now);drawParts(sc,dt,now);
+  sc.restore();
+}
+
+/* ---------- typewriter ---------- */
+function wrapText(c,text,maxW){
+  const words=text.split(' '),lines=[];let cur='';
+  for(const w of words){const t2=cur?cur+' '+w:w;
+    if(c.measureText(t2).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t2;}
+  if(cur)lines.push(cur);return lines;
+}
+function renderTyped(c,full,ch,now,active,centered){
+  const F=curFont(),fs=(F.px?.74:1)*S.txtScale*1.1; // 1.1 = rebased default size
+  const big=full.length<=18,fh=(big?42:(full.length>90?21:26))*fs,lh=fh*S.lineSp;
+  c.font=`${F.px?400:S.txtWeight} ${fh}px ${F.f},ui-monospace,Menlo,monospace`;
+  c.textAlign='left';c.textBaseline='middle';
+  c.letterSpacing=S.letterSp+'px';
+  // static layout from the FULL text: no re-centering while typing
+  // centered: 0/false = legacy bottom block, 1 = split-portrait (top-anchored), 2 = split-landscape (left-anchored)
+  const lines=wrapText(c,full,430);
+  let y0,leftAlign=false;
+  if(centered===2){y0=135-((lines.length-1)*lh)/2;leftAlign=true;}
+  else if(centered===1||centered===true){y0=26+fh*.6;}
+  else{y0=big?196:(lines.length>2?150:170);}
+  // autoscroll: keep the line being typed visible inside the zone
+  const availTop=(centered===1||centered===true)?12:(centered===2?4:130);
+  const availBottom=264;
+  let curLine=0,idx2=0;
+  lines.forEach((ln,i)=>{if(ch>=idx2)curLine=i;idx2+=ln.length+1;});
+  const visLines=Math.max(1,Math.floor((availBottom-y0)/lh)+1);
+  const shift=Math.max(0,curLine-visLines+1)*lh;
+  c.save();
+  c.beginPath();c.rect(-30,availTop-14,540,availBottom-availTop+30);c.clip();
+  c.shadowColor=C(MAIN,.7);c.shadowBlur=10;
+  c.fillStyle=C(MAIN,1);
+  let idx=0,curX=0,curY=y0; // cursor position after last typed char
+  lines.forEach((ln,i)=>{
+    const x0=leftAlign?16:240-c.measureText(ln).width/2,y=y0+i*lh-shift;
+    const typedInLine=Math.max(0,Math.min(ln.length,ch-idx));
+    if(typedInLine>0)c.fillText(ln.slice(0,typedInLine),x0,y);
+    if(ch>=idx){curX=x0+c.measureText(ln.slice(0,typedInLine)).width;curY=y;}
+    idx+=ln.length+1; // +1 for the space consumed by wrapping
+  });
+  c.shadowBlur=0;
+  if(active&&(now%1060)<560){ // slim blinking caret, text-colored
+    c.fillStyle=C(MAIN,.95);
+    c.fillRect(curX+4,curY-fh*.58,Math.max(2,fh*.22),fh);
+  }
+  c.restore();
+}
+const PHRASES=[
+  {t:"Hi! I'm Tomi.",e:'HAPPY'},
+  {t:'I live inside a pixel grid. And I love it here!',e:'LOVE'},
+  {t:'Hmm… interesting question. Let me think.',e:'THINKING'},
+  {t:'Whoa! Did you see that?!',e:'SURPRISED'},
+  {t:'If you stare at pixels long enough, they start staring back.',e:'SMUG'},
+  {t:'Oops… I mixed up the timezones. Again.',e:'SHY'},
+  {t:"Okay, I'm off to sleep. Wake me if it's important…",e:'SLEEPING'}
+];
+const TW={i:0,ch:0,t:0,phase:'type'};
+function drawDemoText(c,now,centered){
+  const full=PHRASES[TW.i].t;
+  if(TW.phase==='type'){
+    TW.ch=Math.min(full.length,(now-TW.t)/26|0);
+    if(TW.ch>=full.length){TW.phase='hold';TW.t=now;}
+  }else if(TW.phase==='hold'&&now-TW.t>1600+full.length*26){TW.phase='pause';TW.t=now;}
+  else if(TW.phase==='pause'&&now-TW.t>420){
+    TW.i=(TW.i+1)%PHRASES.length;TW.t=now;TW.ch=0;TW.phase='type';selectEmotion(PHRASES[TW.i].e);
+  }
+  if(c)renderTyped(c,full,TW.ch,now,TW.phase!=='pause',centered);
+}
+const CHAT={active:false,text:'',ch:0,t:0,phase:'type'};
+function showAnswer(text,emotion){
+  CHAT.active=true;CHAT.text=text;CHAT.ch=0;CHAT.t=performance.now();CHAT.phase='type';
+  selectEmotion(EMOTIONS[emotion]?emotion:'NEUTRAL');
+}
+function drawChat(c,now,centered){
+  const full=CHAT.text;
+  if(CHAT.phase==='type'){
+    CHAT.ch=Math.min(full.length,(now-CHAT.t)/24|0);
+    if(CHAT.ch>=full.length){CHAT.phase='hold';CHAT.t=now;}
+  }else if(CHAT.phase==='hold'){
+    if(speaking||OB.active||AU.active)CHAT.t=now; // keep onboarding/login question on screen
+    else if(S.textLife>0&&now-CHAT.t>S.textLife*1000+full.length*25){CHAT.active=false;}
+    // textLife 0 = keep forever until the user taps the screen
+  }
+  if(c)renderTyped(c,full,CHAT.ch,now,true,centered);
+}
+/* ---------- chat onboarding: name / gender / age ---------- */
+const OB={active:false,step:0};
+function obStart(){
+  OB.active=true;OB.step=0;
+  stopAudio();
+  showAnswer(t('obName'),'HAPPY');
+  setStatus(t('obHint'));
+  if(typeof showQB==='function')showQB([{l:t('skip'),v:'.'}]);
+}
+function obHandle(msg){
+  const skip=msg==='.'||msg==='-'||/^(skip|пропустить)$/i.test(msg);
+  if(OB.step===0){
+    if(!skip)S.user.name=msg.slice(0,40);
+    OB.step=1;showAnswer(t('obGender'),'CURIOUS');
+    showQB([{l:t('gm')},{l:t('gf')},{l:t('gn')},{l:t('skip'),v:'.'}]);
+  }else if(OB.step===1){
+    if(!skip)S.user.gender=msg.slice(0,30);
+    OB.step=2;showAnswer(t('obAge'),'THINKING');
+    showQB([{l:t('skip'),v:'.'}]);
+  }else{
+    if(!skip)S.user.age=msg.slice(0,10);
+    OB.active=false;setStatus('');hideQB();
+    showAnswer(t('obDone').replace('{name}',S.user.name?', '+S.user.name:''),'ECSTATIC');
+    playSnd('yay');
+    if(typeof refreshCfg==='function')refreshCfg();
+  }
+  save();
+}
+
+/* ---------- chat login flow (hidden password input) ---------- */
+const AU={active:false,step:0,email:'',pass:''};
+function auStart(){
+  AU.active=true;AU.step=0;AU.email='';AU.pass='';
+  stopAudio();
+  showAnswer(t('obEmail'),'CURIOUS');
+  setStatus(t('obHint'));
+  showQB([{l:t('skip'),v:'.'}]);
+}
+function auEnd(){
+  AU.active=false;
+  chatInput.type='text';
+  setStatus('');hideQB();
+}
+async function auTry(register){
+  try{
+    const j=await api('/api/auth/'+(register?'register':'login'),{method:'POST',body:JSON.stringify({email:AU.email,password:AU.pass})});
+    S.authToken=j.token;S.authEmail=AU.email;save();
+    auEnd();
+    showAnswer(t('authOk').replace('{email}',', '+AU.email),'ECSTATIC');
+    playSnd('yay');
+    syncMemory();
+    if(typeof refreshCfg==='function')refreshCfg();
+  }catch(e){
+    if(!register&&e.status===401){ // unknown account → offer registration
+      showAnswer(t('obReg'),'CONFUSED');
+      showQB([{l:t('regBtn'),fn:()=>auTry(true)},{l:t('retry'),fn:()=>{AU.step=0;chatInput.type='text';showAnswer(t('obEmail'),'CURIOUS');showQB([{l:t('skip'),v:'.'}]);}},{l:t('skip'),v:'.'}]);
+    }else{
+      showAnswer(t('error')+': '+e.message,'SAD');
+      auEnd();
+    }
+  }
+}
+function auHandle(msg){
+  if(msg==='.'){auEnd();selectEmotion('NEUTRAL');return;}
+  if(AU.step===0){
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(msg)){showAnswer(t('obEmail'),'SKEPTICAL');return;}
+    AU.email=msg.toLowerCase();AU.step=1;
+    chatInput.type='password'; // hidden password entry right in the chat input
+    showAnswer(t('obPass'),'THINKING');
+  }else{
+    AU.pass=msg;
+    chatInput.type='text';
+    auTry(false);
+  }
+}
+
+/* ---------- app scenes ---------- */
+const SN={cols:30,rows:16,cell:15,off:15,snake:[],dir:[1,0],food:null,last:0,interval:110};
+function snakePlaceFood(){
+  do{SN.food=[Math.random()*SN.cols|0,Math.random()*SN.rows|0];}
+  while(SN.snake.some(p=>p[0]===SN.food[0]&&p[1]===SN.food[1]));
+}
+function snakeReset(){SN.snake=[[8,8],[7,8],[6,8]];SN.dir=[1,0];snakePlaceFood();}
+function snakeStep(){
+  const h=SN.snake[0],f=SN.food;
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]]
+    .filter(m=>!(m[0]===-SN.dir[0]&&m[1]===-SN.dir[1]))
+    .map(m=>{
+      const nx=h[0]+m[0],ny=h[1]+m[1],eats=nx===f[0]&&ny===f[1];
+      const body=eats?SN.snake:SN.snake.slice(0,-1);
+      const safe=nx>=0&&ny>=0&&nx<SN.cols&&ny<SN.rows&&!body.some(p=>p[0]===nx&&p[1]===ny);
+      return{m,nx,ny,eats,safe,dist:Math.abs(f[0]-nx)+Math.abs(f[1]-ny)};
+    }).filter(o=>o.safe).sort((a,b)=>a.dist-b.dist);
+  if(!opts.length){snakeReset();return;}
+  const o=opts[0];
+  SN.dir=o.m;SN.snake.unshift([o.nx,o.ny]);
+  if(o.eats)snakePlaceFood();else SN.snake.pop();
+}
+function drawSnake(now){
+  if(!SN.snake.length)snakeReset();
+  if(now-SN.last>SN.interval){SN.last=now;snakeStep();}
+  const c=sc,s=SN.cell,off=SN.off;
+  c.strokeStyle=C(MAIN,.25);c.lineWidth=2;
+  c.beginPath();c.roundRect(off-6,off-6,SN.cols*s+12,SN.rows*s+12,8);c.stroke();
+  const f=SN.food;
+  c.fillStyle=C(ACC,1);
+  c.beginPath();c.arc(off+f[0]*s+s/2,off+f[1]*s+s/2,s*.32+Math.sin(now/160)*1.5,0,7);c.fill();
+  SN.snake.forEach((p,i)=>{
+    c.fillStyle=C(MAIN,i===0?1:Math.max(.45,1-i*.03));
+    c.beginPath();c.roundRect(off+p[0]*s+1,off+p[1]*s+1,s-2,s-2,i===0?5:4);c.fill();
+  });
+  const hd=SN.snake[0],d=SN.dir,hx=off+hd[0]*s+s/2,hy=off+hd[1]*s+s/2;
+  c.fillStyle='#04211c';
+  [1,-1].forEach(k=>{c.beginPath();c.arc(hx+d[0]*2.5-d[1]*k*3.2,hy+d[1]*2.5+d[0]*k*3.2,1.8,0,7);c.fill();});
+}
+function drawClockA(){
+  const c=sc,cx=240,cy=135,R=112;
+  c.strokeStyle=C(MAIN,.3);c.lineWidth=3;
+  c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,maj=i%3===0;
+    c.strokeStyle=C(MAIN,maj?1:.5);c.lineWidth=maj?5:3;c.lineCap='round';
+    c.beginPath();
+    c.moveTo(cx+Math.sin(a)*(R-14),cy-Math.cos(a)*(R-14));
+    c.lineTo(cx+Math.sin(a)*(R-(maj?30:22)),cy-Math.cos(a)*(R-(maj?30:22)));c.stroke();
+  }
+  const d=new Date(),sec=d.getSeconds()+d.getMilliseconds()/1000,min=d.getMinutes()+sec/60,hr=d.getHours()%12+min/60;
+  const hand=(a,len,w,col)=>{
+    c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';
+    c.beginPath();c.moveTo(cx-Math.sin(a)*len*.18,cy+Math.cos(a)*len*.18);
+    c.lineTo(cx+Math.sin(a)*len,cy-Math.cos(a)*len);c.stroke();
+  };
+  hand(hr*Math.PI/6,56,11,C(MAIN,1));
+  hand(min*Math.PI/30,82,7,C(MAIN,1));
+  hand(sec*Math.PI/30,94,3,C(ACC,1));
+  c.fillStyle=C(ACC,1);c.beginPath();c.arc(cx,cy,6,0,7);c.fill();
+}
+function drawClockD(){
+  const c=sc,d=new Date(),p=n=>String(n).padStart(2,'0');
+  const bl=d.getMilliseconds()<500?':':' ';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle=C(MAIN,1);c.font='700 88px ui-monospace,SFMono-Regular,Menlo,monospace';
+  c.fillText(p(d.getHours())+bl+p(d.getMinutes())+bl+p(d.getSeconds()),240,118);
+  c.fillStyle=C(MAIN,.55);c.font='500 24px ui-monospace,monospace';
+  c.fillText(d.toLocaleDateString('en-US',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase().replace(/,/g,''),240,182);
+}
+function drawWeather(now){
+  const c=sc;
+  c.save();c.translate(165,88);c.rotate(now/4000);
+  c.strokeStyle=GOLD;c.lineWidth=4;c.lineCap='round';
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;
+    c.beginPath();c.moveTo(Math.cos(a)*42,Math.sin(a)*42);c.lineTo(Math.cos(a)*54,Math.sin(a)*54);c.stroke();}
+  c.restore();
+  c.fillStyle=GOLD;c.beginPath();c.arc(165,88,32,0,7);c.fill();
+  const dx=Math.sin(now/1800)*8;
+  c.fillStyle=C(MAIN,.9);
+  c.beginPath();c.arc(205+dx,112,22,0,7);c.arc(232+dx,100,27,0,7);c.arc(258+dx,112,20,0,7);c.fill();
+  c.beginPath();c.roundRect(198+dx,106,82,28,10);c.fill();
+  c.fillStyle=C(MAIN,1);c.textAlign='center';c.textBaseline='middle';
+  c.font='700 66px ui-monospace,monospace';c.fillText('21°',368,100);
+  c.font='500 19px ui-monospace,monospace';c.fillStyle=C(MAIN,.7);c.fillText('PARTLY CLOUDY',368,148);
+  c.font='500 17px ui-monospace,monospace';c.fillStyle=C(MAIN,.45);
+  c.fillText('HUMIDITY 64% · WIND 3 M/S',240,228);
+}
+/* MUSIC widget = live equalizer reacting to the microphone (fake animation until permission granted) */
+const MUS={bars:new Array(18).fill(.2),targ:new Array(18).fill(.2),last:0};
+const MIC={an:null,data:null,tried:false,denied:false};
+function micInit(){
+  if(MIC.tried||MIC.an)return;
+  MIC.tried=true;
+  try{
+    navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+      const c=new (window.AudioContext||window.webkitAudioContext)();
+      MIC.an=c.createAnalyser();MIC.an.fftSize=64;
+      c.createMediaStreamSource(st).connect(MIC.an);
+      MIC.data=new Uint8Array(MIC.an.frequencyBinCount);
+    }).catch(()=>{MIC.denied=true;});
+  }catch(e){MIC.denied=true;}
+}
+function drawMusic(now){
+  const c=sc,x0=70,bw=340/18;
+  if(!MIC.an&&!MIC.tried)micInit();
+  let vals;
+  if(MIC.an){
+    MIC.an.getByteFrequencyData(MIC.data);
+    vals=Array.from({length:18},(_,i)=>MIC.data[Math.floor(i*MIC.data.length/18)]/255);
+  }else{
+    if(now-MUS.last>170){MUS.last=now;MUS.targ=MUS.targ.map(()=>Math.random()**1.6);}
+    MUS.bars=MUS.bars.map((b,i)=>b+(MUS.targ[i]-b)*.16);
+    vals=MUS.bars;
+  }
+  vals.forEach((b,i)=>{
+    const h=12+b*140;
+    c.fillStyle=C(MAIN,.35+b*.65);
+    c.beginPath();c.roundRect(x0+i*bw,218-h,bw*.62,h,3);c.fill();
+  });
+  c.textAlign='center';c.textBaseline='middle';
+  c.font='600 18px ui-monospace,monospace';c.fillStyle=C(MAIN,.7);
+  c.fillText(MIC.an?'LIVE EQUALIZER · MIC':(MIC.denied?'MIC UNAVAILABLE · DEMO':'EQUALIZER'),240,42);
+  c.font='500 13px ui-monospace,monospace';c.fillStyle=C(MAIN,.4);
+  c.fillText(MIC.an?'':(MIC.denied?'':'ALLOW MICROPHONE TO GO LIVE'),240,246);
+}
+/* old 30s demo timer replaced by the controllable TMR version above */
+const STARS=Array.from({length:90},()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:.05+Math.random()*.95}));
+function drawStarsScene(dt){
+  const c=sc;
+  STARS.forEach(st=>{
+    st.z-=dt*.35;
+    if(st.z<=.05){st.x=Math.random()*2-1;st.y=Math.random()*2-1;st.z=1;}
+    const sx=240+st.x/st.z*216,sy=135+st.y/st.z*121;
+    if(sx<-40||sx>520||sy<-40||sy>310){st.x=Math.random()*2-1;st.y=Math.random()*2-1;st.z=1;return;}
+    const a=1-st.z;
+    c.fillStyle=Math.random()<.3?C(MAIN,a):`rgba(255,255,255,${a})`;
+    c.beginPath();c.arc(sx,sy,.5+a*3.4,0,7);c.fill();
+  });
+}
+const RAIN=Array.from({length:44},(_,i)=>({x:i*12-24,y:-Math.random()*400,sp:90+Math.random()*160,len:4+Math.random()*7|0}));
+function drawRain(dt){
+  const c=sc;
+  RAIN.forEach(r=>{
+    r.y+=r.sp*dt;
+    if(r.y-r.len*12>300){r.y=-Math.random()*220;r.sp=90+Math.random()*160;}
+    for(let i=0;i<r.len;i++){
+      const y=r.y-i*12;if(y<-40||y>310)continue;
+      c.fillStyle=i===0?'rgba(235,255,250,.95)':C(MAIN,Math.max(.06,.8-i*.14));
+      c.beginPath();c.roundRect(r.x-4.5,y-4.5,9,9,2.5);c.fill();
+    }
+  });
+}
+const ECG={buf:new Array(200).fill(170),t:0};
+function ecgVal(tms){
+  const p=(tms%833)/833,g=(cc,w,a)=>a*Math.exp(-(((p-cc)/w)**2));
+  return 170-(g(.08,.02,8)+g(.14,.009,74)-g(.11,.009,10)-g(.17,.012,18)+g(.32,.03,15));
+}
+function drawPulse(now,dt){
+  const c=sc,steps=Math.max(1,Math.round(dt*120));
+  for(let i=0;i<steps;i++){ECG.t+=8.33;ECG.buf.push(ecgVal(ECG.t));ECG.buf.shift();}
+  c.strokeStyle=C(MAIN,.9);c.lineWidth=3;c.lineJoin='round';c.beginPath();
+  ECG.buf.forEach((v,i)=>{const x=20+i*(440/199);i?c.lineTo(x,v):c.moveTo(x,v);});
+  c.stroke();
+  c.fillStyle=C(ACC,1);c.beginPath();c.arc(460,ECG.buf[199],5,0,7);c.fill();
+  const p=(ECG.t%833)/833,beat=1+.18*Math.exp(-(((p-.14)/.06)**2));
+  drawHeart(c,404,58,26*beat,C(ACC,1));
+  c.fillStyle=C(MAIN,.6);c.textAlign='center';c.font='600 20px ui-monospace,monospace';c.fillText('72',404,58);
+  c.fillStyle=C(MAIN,.45);c.font='500 15px ui-monospace,monospace';c.fillText('BPM',404,92);
+}
+
+/* ---------- widgets: battery / pomodoro / stopwatch / tic-tac-toe / calendar ---------- */
+let battLevel=-1,battChg=false;
+function drawBolt(c,x,y,s,col){
+  c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();
+  c.moveTo(.12,-1);c.lineTo(-.45,.15);c.lineTo(-.05,.15);c.lineTo(-.12,1);c.lineTo(.45,-.15);c.lineTo(.05,-.15);
+  c.closePath();c.fill();c.restore();
+}
+function drawBattery(now){
+  const c=sc,lv=battLevel<0?0:battLevel;
+  const col=battChg?C(MAIN,1):lv<=.2?'#ff4d4d':lv<=.5?GOLD:C(MAIN,1);
+  c.strokeStyle=col;c.lineWidth=6;
+  c.beginPath();c.roundRect(110,64,250,116,18);c.stroke();
+  c.fillStyle=col;c.beginPath();c.roundRect(364,96,16,52,6);c.fill();
+  if(battLevel>=0){
+    const fw=Math.max(6,230*lv);
+    c.save();
+    c.beginPath();c.roundRect(120,74,fw,96,10);c.clip();
+    c.fillStyle=col;c.globalAlpha=.85;c.fillRect(120,74,fw,96);
+    if(battChg){ // sweeping highlight while charging
+      const sx=120+((now/1100)%1)*fw;
+      const gr=c.createLinearGradient(sx-30,0,sx+30,0);
+      gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');
+      c.globalAlpha=1;c.fillStyle=gr;c.fillRect(sx-30,74,60,96);
+    }
+    c.restore();
+  }
+  if(battChg)drawBolt(c,240,122,26*(1+.08*Math.sin(now/160)),'#ffffff');
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+  c.font='700 42px ui-monospace,monospace';
+  c.fillText(battLevel<0?'N/A':Math.round(lv*100)+'%',240,226);
+  if(battChg){c.font='500 15px ui-monospace,monospace';c.fillStyle=C(MAIN,.6);c.fillText('CHARGING',240,255);}
+}
+function drawBatteryV(now){ // vertical battery: ten segment ribs
+  const c=sc,lv=battLevel<0?0:battLevel;
+  const col=battChg?C(MAIN,1):lv<=.2?'#ff4d4d':lv<=.5?GOLD:C(MAIN,1);
+  const bx=196,by=42,bw=88,bh=196;
+  c.fillStyle=col;c.beginPath();c.roundRect(bx+26,by-14,36,12,4);c.fill(); // cap
+  c.strokeStyle=col;c.lineWidth=5;
+  c.beginPath();c.roundRect(bx,by,bw,bh,12);c.stroke();
+  const segs=10,filled=Math.round(lv*segs);
+  for(let i=0;i<segs;i++){
+    const y=by+bh-10-((bh-16)/segs)*(i+1)+2,h=(bh-16)/segs-5;
+    if(i<filled){
+      c.globalAlpha=battChg&&i===filled-1?.4+.6*Math.abs(Math.sin(now/300)):1;
+      c.fillStyle=col;c.beginPath();c.roundRect(bx+9,y+6,bw-18,h,3);c.fill();
+      c.globalAlpha=1;
+    }else{
+      c.strokeStyle=C(MAIN,.18);c.lineWidth=1.5;
+      c.beginPath();c.roundRect(bx+9,y+6,bw-18,h,3);c.stroke();
+    }
+  }
+  if(battChg)drawBolt(c,bx+bw/2,by+bh/2,20*(1+.08*Math.sin(now/160)),'#ffffff');
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+  c.font='700 26px ui-monospace,monospace';
+  c.fillText(battLevel<0?'N/A':Math.round(lv*100)+'%',bx+bw/2,by+bh+22);
+}
+/* controllable timer: tap zones — left −1min, center start/pause/reset, right +1min */
+const TMR={dur:300,left:300,running:false,last:0,done:0};
+function tmrReset(){TMR.dur=300;TMR.left=300;TMR.running=false;TMR.done=0;}
+function tmrTap(lx){
+  if(TMR.done){tmrReset();return;}
+  if(lx<150){TMR.dur=Math.max(60,TMR.dur-60);TMR.left=Math.min(TMR.left,TMR.dur);if(!TMR.running)TMR.left=TMR.dur;}
+  else if(lx>330){TMR.dur=Math.min(5940,TMR.dur+60);if(!TMR.running)TMR.left=TMR.dur;}
+  else{TMR.running=!TMR.running;TMR.last=performance.now();}
+}
+function drawTimer(now){
+  const c=sc;
+  if(TMR.running&&!TMR.done){
+    TMR.left-=(now-TMR.last)/1000;TMR.last=now;
+    if(TMR.left<=0){TMR.left=0;TMR.running=false;TMR.done=now;playSnd('yay');selectEmotion('EXCITED');}
+  }else TMR.last=now;
+  const fr=TMR.dur?TMR.left/TMR.dur:0,last10=TMR.left<10&&TMR.running;
+  const col=TMR.done?C(ACC,1):last10?C(ACC,1):C(MAIN,1);
+  c.strokeStyle=C(MAIN,.16);c.lineWidth=10;
+  c.beginPath();c.arc(240,124,88,0,7);c.stroke();
+  c.strokeStyle=col;c.lineCap='round';
+  c.beginPath();c.arc(240,124,88,-Math.PI/2,-Math.PI/2+fr*2*Math.PI);c.stroke();
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+  const scale=(last10||TMR.done)?1+.05*Math.sin(now/90):1;
+  c.save();c.translate(240,124);c.scale(scale,scale);
+  c.font='700 52px ui-monospace,monospace';
+  c.fillText((TMR.left/60|0)+':'+String(TMR.left%60|0).padStart(2,'0'),0,0);
+  c.restore();
+  c.font='700 30px ui-monospace,monospace';c.fillStyle=C(MAIN,.5);
+  c.fillText('−',96,124);c.fillText('+',384,124);
+  c.font='500 13px ui-monospace,monospace';c.fillStyle=C(MAIN,.45);
+  c.fillText(TMR.done?'TAP TO RESET':(TMR.running?'TAP CENTER TO PAUSE':'TAP CENTER TO START · ±1 MIN'),240,242);
+}
+const POM={phase:'WORK',end:0,count:0};
+function pomReset(now){POM.phase='WORK';POM.count=0;POM.end=now+25*60000;}
+function drawPomodoro(now){
+  if(now>POM.end){
+    if(POM.phase==='WORK'){POM.count++;POM.phase='BREAK';POM.end=now+5*60000;selectEmotion('CONTENT');}
+    else{POM.phase='WORK';POM.end=now+25*60000;selectEmotion('DETERMINED');}
+  }
+  const c=sc,total=POM.phase==='WORK'?1500:300,rem=Math.max(0,(POM.end-now)/1000),fr=rem/total;
+  const col=POM.phase==='WORK'?C(MAIN,1):GOLD;
+  c.strokeStyle=C(MAIN,.16);c.lineWidth=10;
+  c.beginPath();c.arc(240,124,88,0,7);c.stroke();
+  c.strokeStyle=col;c.lineCap='round';
+  c.beginPath();c.arc(240,124,88,-Math.PI/2,-Math.PI/2+fr*2*Math.PI);c.stroke();
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+  c.font='700 50px ui-monospace,monospace';
+  c.fillText((rem/60|0)+':'+String(rem%60|0).padStart(2,'0'),240,118);
+  c.font='700 16px ui-monospace,monospace';c.fillStyle=C(MAIN,.6);
+  c.fillText(POM.phase,240,155);
+  for(let i=0;i<4;i++){ // completed work sessions
+    c.beginPath();c.arc(198+i*28,240,7,0,7);
+    if(i<POM.count%5){c.fillStyle=C(ACC,1);c.fill();}
+    else{c.strokeStyle=C(MAIN,.4);c.lineWidth=2;c.stroke();}
+  }
+}
+const SW={start:0};
+function drawStopwatch(now){
+  const c=sc,el2=(now-SW.start)/1000;
+  const a=(el2%60)/60*2*Math.PI-Math.PI/2;
+  c.strokeStyle=C(MAIN,.25);c.lineWidth=4;
+  c.beginPath();c.arc(240,120,92,0,7);c.stroke();
+  for(let i=0;i<12;i++){
+    const t2=i*Math.PI/6;
+    c.strokeStyle=C(MAIN,.5);c.lineWidth=3;
+    c.beginPath();c.moveTo(240+Math.cos(t2)*84,120+Math.sin(t2)*84);
+    c.lineTo(240+Math.cos(t2)*92,120+Math.sin(t2)*92);c.stroke();
+  }
+  c.fillStyle=C(ACC,1);
+  c.beginPath();c.arc(240+Math.cos(a)*92,120+Math.sin(a)*92,6,0,7);c.fill();
+  const mm=el2/60|0,ss=el2%60|0,cs=el2*100%100|0;
+  c.fillStyle=C(MAIN,1);c.textAlign='center';c.textBaseline='middle';
+  c.font='700 46px ui-monospace,monospace';
+  c.fillText(String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0'),240,120);
+  c.font='500 15px ui-monospace,monospace';c.fillStyle=C(MAIN,.5);
+  c.fillText('STOPWATCH',240,245);
+}
+/* tic-tac-toe: game logic is local, Tomi only reacts */
+const WINL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const TTT={b:new Array(9).fill(0),over:0,turn:1,msg:'YOUR MOVE — TAP A CELL',line:null,overAt:0,tmr:null};
+const TTT_TALK={
+  my:['MY TURN!','CALCULATED.','TAKE THAT!','HMM… THERE.'],
+  block:['NOT SO FAST!','BLOCKED!'],
+  win:'I WIN! GG!',lose:'YOU GOT ME… WELL PLAYED!',draw:'A DRAW! REMATCH?'
+};
+function tttReset(){
+  TTT.b.fill(0);TTT.over=0;TTT.turn=1;TTT.line=null;
+  TTT.msg='YOUR MOVE — TAP A CELL';
+  if(TTT.tmr){clearTimeout(TTT.tmr);TTT.tmr=null;}
+}
+function tttWinner(){
+  for(const L of WINL){
+    const s=TTT.b[L[0]]+TTT.b[L[1]]+TTT.b[L[2]];
+    if(s===3)return{who:1,line:L};
+    if(s===-3)return{who:-1,line:L};
+  }
+  return TTT.b.every(v=>v)?{who:0,line:null}:null;
+}
+function tttFind2(who){
+  for(const L of WINL){
+    const v=L.map(i=>TTT.b[i]);
+    if(v.filter(x=>x===who).length===2&&v.includes(0))return L[v.indexOf(0)];
+  }
+  return -1;
+}
+function tttEnd(w){
+  TTT.over=1;TTT.line=w.line;TTT.overAt=performance.now();
+  if(w.who===-1){TTT.msg=TTT_TALK.win;selectEmotion('LAUGHING');}
+  else if(w.who===1){TTT.msg=TTT_TALK.lose;selectEmotion('SAD');}
+  else{TTT.msg=TTT_TALK.draw;selectEmotion('NEUTRAL');}
+}
+function tttAiMove(){
+  if(scene!=='ttt'||TTT.over)return;
+  let m=tttFind2(-1),blocked=false;
+  if(m<0){m=tttFind2(1);blocked=m>=0;}
+  if(m<0&&TTT.b[4]===0)m=4;
+  if(m<0){const cs2=[0,2,6,8].filter(i=>!TTT.b[i]);if(cs2.length)m=cs2[Math.random()*cs2.length|0];}
+  if(m<0){const es=TTT.b.map((v,i)=>v?-1:i).filter(i=>i>=0);m=es[Math.random()*es.length|0];}
+  TTT.b[m]=-1;
+  const w=tttWinner();
+  if(w)tttEnd(w);
+  else{
+    TTT.turn=1;
+    TTT.msg=blocked?TTT_TALK.block[Math.random()*2|0]:TTT_TALK.my[Math.random()*4|0];
+    selectEmotion(blocked?'DETERMINED':'SMUG');
+  }
+}
+function tttClick(lx,ly){
+  if(TTT.over||TTT.turn!==1)return;
+  const cx2=(lx-134)/71|0,cy2=(ly-22)/71|0;
+  if(cx2<0||cx2>2||cy2<0||cy2>2)return;
+  const i=cy2*3+cx2;
+  if(TTT.b[i])return;
+  TTT.b[i]=1;
+  const w=tttWinner();
+  if(w){tttEnd(w);return;}
+  TTT.turn=-1;TTT.msg='THINKING…';selectEmotion('THINKING');
+  TTT.tmr=setTimeout(tttAiMove,550);
+}
+function drawTTT(now){
+  const c=sc,bx=134,by=22,s=71;
+  if(TTT.over&&now-TTT.overAt>3400)tttReset();
+  c.strokeStyle=C(MAIN,.5);c.lineWidth=4;c.lineCap='round';
+  for(let i=1;i<3;i++){
+    c.beginPath();c.moveTo(bx+i*s,by+6);c.lineTo(bx+i*s,by+3*s-6);c.stroke();
+    c.beginPath();c.moveTo(bx+6,by+i*s);c.lineTo(bx+3*s-6,by+i*s);c.stroke();
+  }
+  TTT.b.forEach((v,i)=>{
+    const x=bx+(i%3)*s+s/2,y=by+(i/3|0)*s+s/2;
+    if(v===1){
+      c.strokeStyle=C(MAIN,1);c.lineWidth=7;
+      c.beginPath();c.moveTo(x-17,y-17);c.lineTo(x+17,y+17);
+      c.moveTo(x+17,y-17);c.lineTo(x-17,y+17);c.stroke();
+    }else if(v===-1){
+      c.strokeStyle=C(ACC,1);c.lineWidth=7;
+      c.beginPath();c.arc(x,y,19,0,7);c.stroke();
+    }
+  });
+  if(TTT.line){
+    const p1=TTT.line[0],p2=TTT.line[2];
+    c.strokeStyle=GOLD;c.lineWidth=6;c.globalAlpha=.5+.4*Math.sin(now/140);
+    c.beginPath();
+    c.moveTo(bx+(p1%3)*s+s/2,by+(p1/3|0)*s+s/2);
+    c.lineTo(bx+(p2%3)*s+s/2,by+(p2/3|0)*s+s/2);c.stroke();
+    c.globalAlpha=1;
+  }
+  c.fillStyle=C(MAIN,.75);c.textAlign='center';c.textBaseline='middle';
+  c.font='700 15px ui-monospace,monospace';
+  c.fillText(TTT.msg,240,254);
+}
+function drawCalendar(){
+  const c=sc,d=new Date();
+  let wd,mo;
+  try{wd=d.toLocaleDateString(S.lang,{weekday:'long'});mo=d.toLocaleDateString(S.lang,{month:'long',year:'numeric'});}
+  catch(e){wd=d.toLocaleDateString('en',{weekday:'long'});mo=d.toLocaleDateString('en',{month:'long',year:'numeric'});}
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle=C(ACC,.9);c.font='700 20px ui-monospace,monospace';
+  c.fillText(wd.toUpperCase(),240,42);
+  c.fillStyle=C(MAIN,1);c.font='700 116px ui-monospace,monospace';
+  c.fillText(String(d.getDate()),240,130);
+  c.fillStyle=C(MAIN,.6);c.font='500 22px ui-monospace,monospace';
+  c.fillText(mo.toUpperCase(),240,212);
+  c.strokeStyle=C(MAIN,.3);c.lineWidth=2;
+  c.beginPath();c.moveTo(140,62);c.lineTo(340,62);c.stroke();
+}
+const FIRE=Array.from({length:70},()=>({x:0,y:999,vy:0,s:0,life:0,max:1}));
+function drawFire(dt,now){
+  const c=sc;
+  c.fillStyle='#6b3a1f';
+  c.save();c.translate(240,242);c.rotate(.12);c.beginPath();c.roundRect(-70,-7,140,14,7);c.fill();c.restore();
+  c.save();c.translate(240,246);c.rotate(-.12);c.beginPath();c.roundRect(-70,-7,140,14,7);c.fill();c.restore();
+  FIRE.forEach(p=>{
+    p.life-=dt;
+    if(p.life<=0){p.x=240+(Math.random()*2-1)*80;p.y=232+Math.random()*8;p.vy=60+Math.random()*95;p.s=7+Math.random()*10;p.max=p.life=.6+Math.random()*.9;}
+    p.y-=p.vy*dt;p.x+=Math.sin(now/300+p.y*.05)*.7;
+    const f=p.life/p.max;
+    c.globalAlpha=Math.min(1,f+.15);
+    c.fillStyle=f>.66?GOLD:f>.33?'#ff8a3d':'#ff3b3b';
+    c.beginPath();c.arc(p.x,p.y,Math.max(1.5,p.s*f),0,7);c.fill();
+  });
+  c.globalAlpha=1;
+}
+/* MUSIC PLAYER: local file for now; server-fed mp3 arrives with the custom backend (MIDI needs a synth — out of scope) */
+const PL={audio:null,actx:null,an:null,data:null,name:'TAP CENTER TO LOAD AUDIO',playing:false,list:[],idx:0};
+const plFile=document.createElement('input');
+plFile.type='file';plFile.accept='audio/*';plFile.multiple=true;plFile.style.display='none';
+document.body.appendChild(plFile);
+function plLoad(){
+  const f=PL.list[PL.idx];if(!f)return;
+  if(!PL.audio){
+    PL.audio=new Audio();
+    PL.actx=new (window.AudioContext||window.webkitAudioContext)();
+    PL.an=PL.actx.createAnalyser();PL.an.fftSize=64;
+    PL.actx.createMediaElementSource(PL.audio).connect(PL.an);
+    PL.an.connect(PL.actx.destination);
+    PL.data=new Uint8Array(PL.an.frequencyBinCount);
+    PL.audio.onended=()=>plNext(1); // playlist: auto-next, repeat-all
+  }
+  PL.audio.src=URL.createObjectURL(f);
+  PL.name=f.name.toUpperCase();
+  PL.actx.resume();PL.audio.play();PL.playing=true;
+  selectEmotion('VIBING');
+}
+function plNext(d){
+  if(!PL.list.length)return;
+  PL.idx=(PL.idx+d+PL.list.length)%PL.list.length;
+  plLoad();
+}
+plFile.onchange=()=>{
+  if(!plFile.files.length)return;
+  PL.list=[...plFile.files];PL.idx=0;
+  plLoad();
+};
+function plToggle(){
+  if(!PL.audio||!PL.audio.src){plFile.click();return;}
+  if(PL.audio.paused){PL.actx.resume();PL.audio.play();PL.playing=true;}
+  else{PL.audio.pause();PL.playing=false;}
+}
+function plSeek(d){if(PL.audio&&PL.audio.duration)PL.audio.currentTime=Math.max(0,Math.min(PL.audio.duration,PL.audio.currentTime+d));}
+function drawPlayer(now){
+  const c=sc,bars=18,x0=70,bw=340/bars;
+  let vals;
+  if(PL.an&&PL.playing&&!PL.audio.paused){
+    PL.an.getByteFrequencyData(PL.data);
+    vals=Array.from({length:bars},(_,i)=>PL.data[Math.floor(i*PL.data.length/bars)]/255);
+  }else vals=Array.from({length:bars},(_,i)=>.08+.05*Math.sin(now/600+i));
+  vals.forEach((b,i)=>{
+    const h=8+b*118;
+    c.fillStyle=C(MAIN,.35+b*.65);
+    c.beginPath();c.roundRect(x0+i*bw,196-h,bw*.62,h,3);c.fill();
+  });
+  const cur=PL.audio?PL.audio.currentTime||0:0,dur=PL.audio?PL.audio.duration||0:0;
+  c.fillStyle=C(MAIN,.2);c.fillRect(70,212,340,5);
+  if(dur){c.fillStyle=C(ACC,1);c.fillRect(70,212,340*(cur/dur),5);}
+  c.fillStyle=C(MAIN,1);
+  if(PL.playing&&PL.audio&&!PL.audio.paused){c.fillRect(226,38,10,28);c.fillRect(246,38,10,28);}
+  else{c.beginPath();c.moveTo(228,36);c.lineTo(258,52);c.lineTo(228,68);c.closePath();c.fill();}
+  const fmt2=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60|0).padStart(2,'0');
+  c.font='500 13px ui-monospace,monospace';c.textBaseline='middle';
+  c.fillStyle=C(MAIN,.5);c.textAlign='left';c.fillText(fmt2(cur),70,232);
+  c.textAlign='right';c.fillText(dur?fmt2(dur):'--:--',410,232);
+  c.textAlign='center';c.font='600 15px ui-monospace,monospace';c.fillStyle=C(MAIN,.65);
+  c.fillText((PL.list.length>1?('['+(PL.idx+1)+'/'+PL.list.length+'] '):'')+PL.name.slice(0,36),240,246);
+  c.font='500 11px ui-monospace,monospace';c.fillStyle=C(MAIN,.35);
+  c.fillText('CENTER PLAY/PAUSE · ◀▶ ±10S · TOP: PREV/NEXT TRACK',240,264);
+}
+const SNOW=Array.from({length:70},()=>({x:Math.random()*480,y:Math.random()*270,v:14+Math.random()*30,s:1.5+Math.random()*2.5,ph:Math.random()*6}));
+function drawSnow(dt,now){
+  const c=sc;
+  SNOW.forEach(p=>{
+    p.y+=p.v*dt;p.x+=Math.sin(now/900+p.ph)*.5;
+    if(p.y>276){p.y=-6;p.x=Math.random()*480;}
+    if(p.x<-6)p.x=486;if(p.x>486)p.x=-6;
+    c.fillStyle=`rgba(255,255,255,${.35+p.s*.18})`;
+    c.beginPath();c.arc(p.x,p.y,p.s,0,7);c.fill();
+  });
+  c.fillStyle='rgba(255,255,255,.25)';
+  c.beginPath();c.roundRect(60,252,360,10,5);c.fill();
+}
+
+/* ---------- render pipeline (fullscreen) ---------- */
+const cvGrid=document.getElementById('cvGrid');
+const gc=cvGrid.getContext('2d');
+const pix=document.createElement('canvas');
+const pc=pix.getContext('2d');
+function mkO(){const cv=document.createElement('canvas');return{cv,ctx:cv.getContext('2d')};}
+const tR=mkO(),tB=mkO(),glowG=mkO(),txtL=mkO();
+let noisePats=[],scanPat=null,vinCv=null,interPats=[];
+let cols=64,rows=36,gridOff=false,inten,colR,colG,colB,tmp,tc,tmpOut,tcOut,idOut,bgCv,gapCv;
+let glowCur={r:53,g:242,b:211},pixCur={r:53,g:242,b:211};
+let nextGlitch=0,glitchT=-1e9,gBands=[],txtOn=false;
+
+function sizeAll(){
+  CW=innerWidth;CH=innerHeight;CWD=Math.round(CW*DPR);CHD=Math.round(CH*DPR);
+  cvGrid.width=CWD;cvGrid.height=CHD;
+  src.width=CWD;src.height=CHD;
+  pix.width=CWD;pix.height=CHD;
+  [tR,tB,glowG,txtL].forEach(o=>{o.cv.width=CWD;o.cv.height=CHD;});
+  noisePats=[0,1,2].map(()=>{
+    const t=document.createElement('canvas');t.width=240;t.height=240;
+    const x=t.getContext('2d'),id=x.createImageData(240,240),d=id.data;
+    for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=Math.random()<.5?14:0;}
+    x.putImageData(id,0,0);
+    return gc.createPattern(t,'repeat');
+  });
+  const st=document.createElement('canvas');st.width=8;st.height=3*DPR;
+  const sx=st.getContext('2d');sx.fillStyle='rgba(0,0,0,.28)';sx.fillRect(0,0,8,DPR);
+  scanPat=gc.createPattern(st,'repeat');
+  interPats=[0,1].map(ph=>{
+    const t2=document.createElement('canvas');t2.width=8;t2.height=4*DPR;
+    const x=t2.getContext('2d');x.fillStyle='rgba(0,0,0,.4)';x.fillRect(0,ph*2*DPR,8,2*DPR);
+    return gc.createPattern(t2,'repeat');
+  });
+  vinCv=document.createElement('canvas');vinCv.width=CWD;vinCv.height=CHD;
+  const vx=vinCv.getContext('2d');
+  const g=vx.createRadialGradient(CWD/2,CHD/2,Math.min(CWD,CHD)*.38,CWD/2,CHD/2,Math.max(CWD,CHD)*.62);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');
+  vx.fillStyle=g;vx.fillRect(0,0,CWD,CHD);
+  setRes(S.res,true);
+}
+const RES_STEPS=[24,32,48,64,96,128,192,256,0]; // 0 = MAX (no grid), last position
+function setRes(n,skipSave){
+  S.res=n;if(!skipSave)save();
+  gridOff=n===0;
+  if(gridOff)return;
+  cols=n;rows=Math.max(4,Math.round(cols*CH/CW));
+  inten=new Float32Array(cols*rows);
+  colR=new Uint8Array(cols*rows);colG=new Uint8Array(cols*rows);colB=new Uint8Array(cols*rows);
+  tmp=document.createElement('canvas');tmp.width=cols;tmp.height=rows;tc=tmp.getContext('2d',{willReadFrequently:true});
+  tmpOut=document.createElement('canvas');tmpOut.width=cols;tmpOut.height=rows;tcOut=tmpOut.getContext('2d');
+  idOut=tcOut.createImageData(cols,rows);
+  bgCv=document.createElement('canvas');bgCv.width=CWD;bgCv.height=CHD;
+  if(cols<160){
+    const b=bgCv.getContext('2d');b.scale(DPR,DPR);b.fillStyle='rgba(44,54,58,.35)';
+    const s=CW/cols;
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){b.beginPath();b.roundRect(x*s+s*.13,y*s+s*.13,s*.74,s*.74,s*.2);b.fill();}
+  }
+  gapCv=document.createElement('canvas');gapCv.width=CWD;gapCv.height=CHD;
+  if(cols>=160){
+    const g2=gapCv.getContext('2d');g2.strokeStyle='rgba(0,0,0,.55)';g2.lineWidth=1;g2.beginPath();
+    const cs=CWD/cols,rs=CHD/rows;
+    for(let x=1;x<cols;x++){g2.moveTo(x*cs+.5,0);g2.lineTo(x*cs+.5,CHD);}
+    for(let y=1;y<rows;y++){g2.moveTo(0,y*rs+.5);g2.lineTo(CWD,y*rs+.5);}
+    g2.stroke();
+  }
+}
+function glowTarget(){
+  if(S.glowMode==='custom')return hex2rgb(S.glowCustom);
+  if(S.glowMode==='emotion'){const h=EMO_GLOW[curEmotion];return h?hex2rgb(h):MAIN;}
+  return MAIN;
+}
+function pixTarget(){
+  if(S.pixMode==='custom')return hex2rgb(S.pixCustom);
+  if(S.pixMode==='emotion'){const h=EMO_GLOW[curEmotion];return h?hex2rgb(h):MAIN;}
+  return null;
+}
+function tintPass(o,color){
+  const c=o.ctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CWD,CHD);
+  c.globalCompositeOperation='source-over';c.drawImage(pix,0,0);
+  c.globalCompositeOperation='multiply';c.fillStyle=color;c.fillRect(0,0,CWD,CHD);
+  c.globalCompositeOperation='destination-in';c.drawImage(pix,0,0);
+}
+function renderGrid(now){
+  const rc=pixTarget();
+  pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,CWD,CHD);
+  if(gridOff){
+    pc.drawImage(src,0,0);
+    if(rc){
+      pc.globalCompositeOperation='source-in';
+      pc.fillStyle=`rgb(${pixCur.r|0},${pixCur.g|0},${pixCur.b|0})`;pc.fillRect(0,0,CWD,CHD);
+      pc.globalCompositeOperation='source-over';
+    }
+  }else{
+    tc.clearRect(0,0,cols,rows);tc.drawImage(src,0,0,cols,rows);
+    const d=tc.getImageData(0,0,cols,rows).data;
+    if(cols>=160){
+      const o8=idOut.data;
+      for(let i=0;i<cols*rows;i++){
+        const o=i*4,a=d[o+3]/255,br=Math.max(d[o],d[o+1],d[o+2])/255*a;
+        if(br>.05){
+          if(S.persist)inten[i]+=(br-inten[i])*(br>inten[i]?.5:.14);else inten[i]=br;
+          colR[i]=d[o];colG[i]=d[o+1];colB[i]=d[o+2];
+        }else inten[i]*=S.persist?.86:0;
+        if(rc){o8[o]=pixCur.r|0;o8[o+1]=pixCur.g|0;o8[o+2]=pixCur.b|0;}
+        else{o8[o]=colR[i];o8[o+1]=colG[i];o8[o+2]=colB[i];}
+        o8[o+3]=inten[i]>.03?Math.min(255,inten[i]*1.15*255):0;
+      }
+      tcOut.putImageData(idOut,0,0);
+      pc.imageSmoothingEnabled=false;pc.drawImage(tmpOut,0,0,CWD,CHD);pc.imageSmoothingEnabled=true;
+    }else{
+      pc.setTransform(DPR,0,0,DPR,0,0);
+      const s=CW/cols;
+      for(let i=0;i<cols*rows;i++){
+        const o=i*4,a=d[o+3]/255,br=Math.max(d[o],d[o+1],d[o+2])/255*a;
+        if(br>.05){
+          if(S.persist)inten[i]+=(br-inten[i])*(br>inten[i]?.5:.14);else inten[i]=br;
+          colR[i]=d[o];colG[i]=d[o+1];colB[i]=d[o+2];
+        }else inten[i]*=S.persist?.86:0;
+        if(inten[i]>.03){
+          const x=(i%cols)*s,y=(i/cols|0)*s,al=Math.min(1,inten[i]*1.15);
+          pc.fillStyle=rc?`rgba(${pixCur.r|0},${pixCur.g|0},${pixCur.b|0},${al})`:`rgba(${colR[i]},${colG[i]},${colB[i]},${al})`;
+          if(S.pix==='circle'){pc.beginPath();pc.arc(x+s/2,y+s/2,s*.42,0,7);pc.fill();}
+          else{pc.beginPath();pc.roundRect(x+s*.09,y+s*.09,s*.82,s*.82,S.pix==='square'?s*.05:s*.26);pc.fill();}
+        }
+      }
+    }
+  }
+  gc.setTransform(1,0,0,1,0,0);
+  gc.fillStyle='#000';gc.fillRect(0,0,CWD,CHD);
+  if(S.bg&&!gridOff&&cols<160)gc.drawImage(bgCv,0,0);
+  if(S.glowMode!=='off'){
+    if(S.glowMode==='pixels'){
+      gc.save();gc.filter=`blur(${7*DPR}px)`;gc.globalAlpha=.75;gc.drawImage(pix,0,0);gc.restore();
+    }else{
+      const g=glowG.ctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CWD,CHD);
+      g.filter=`blur(${7*DPR}px)`;g.drawImage(pix,0,0);g.filter='none';
+      g.globalCompositeOperation='source-in';
+      g.fillStyle=`rgb(${glowCur.r|0},${glowCur.g|0},${glowCur.b|0})`;g.fillRect(0,0,CWD,CHD);
+      g.globalCompositeOperation='source-over';
+      gc.save();gc.globalAlpha=.85;gc.drawImage(glowG.cv,0,0);gc.restore();
+    }
+  }
+  if(S.chroma){
+    tintPass(tR,'#ff4040');tintPass(tB,'#4066ff');
+    gc.save();gc.globalCompositeOperation='lighter';gc.globalAlpha=.55;
+    gc.drawImage(tR.cv,-2*DPR,0);gc.drawImage(tB.cv,2*DPR,0);gc.restore();
+  }
+  if(S.ghost){gc.save();gc.globalAlpha=.25;gc.drawImage(pix,6*DPR,0);gc.restore();} // double-image trail
+  gc.drawImage(pix,0,0);
+  if(!gridOff&&cols>=160)gc.drawImage(gapCv,0,0);
+  if(S.glitch){
+    if(now>nextGlitch){
+      glitchT=now;nextGlitch=now+2400+Math.random()*4200;
+      gBands=Array.from({length:2+(Math.random()*3|0)},()=>({
+        sy:Math.random()*CHD|0,sh:(6+Math.random()*22)*DPR,dx:(Math.random()*2-1)*14*DPR}));
+    }
+    if(now-glitchT<170)gBands.forEach(b=>{
+      gc.fillStyle='#000';gc.fillRect(0,b.sy,CWD,b.sh);
+      gc.drawImage(pix,0,b.sy,CWD,b.sh,b.dx,b.sy,CWD,b.sh);
+    });
+  }
+  if(txtOn)gc.drawImage(txtL.cv,0,0);
+  if(S.scan){gc.fillStyle=scanPat;gc.fillRect(0,0,CWD,CHD);}
+  if(S.inter){gc.fillStyle=interPats[(now/240|0)%2];gc.fillRect(0,0,CWD,CHD);}
+  if(S.noise){gc.fillStyle=noisePats[(now/90|0)%3];gc.fillRect(0,0,CWD,CHD);}
+  if(S.roll){
+    const bh=70*DPR,y=((now%2600)/2600)*(CHD+bh)-bh;
+    const gr=gc.createLinearGradient(0,y,0,y+bh);
+    gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.07)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    gc.fillStyle=gr;gc.fillRect(0,y,CWD,bh);
+  }
+  if(S.flicker){gc.fillStyle=`rgba(0,0,0,${.05+.04*Math.sin(now/47)+.02*Math.random()})`;gc.fillRect(0,0,CWD,CHD);}
+  if(S.vin)gc.drawImage(vinCv,0,0);
+}
+
+/* ---------- AI ---------- */
+let chatHistory=[],busy=false,speaking=false,curAudio=null,lastRaw='';
+const statusEl=document.getElementById('status');
+let statusTimer=null;
+function setStatus(msg,ms){
+  statusEl.textContent=msg||'';
+  if(statusTimer)clearTimeout(statusTimer);
+  if(msg&&ms)statusTimer=setTimeout(()=>statusEl.textContent='',ms);
+}
+/* ---------- procedural bot sounds (WebAudio, no files) ---------- */
+let sndCtx=null;
+function sndC(){if(!sndCtx)sndCtx=new (window.AudioContext||window.webkitAudioContext)();sndCtx.resume();return sndCtx;}
+function tone(f,t0,dur,type,vol,slide){
+  const c=sndC(),o=c.createOscillator(),g=c.createGain(),st=c.currentTime+t0;
+  o.type=type||'square';o.frequency.setValueAtTime(f,st);
+  if(slide)o.frequency.linearRampToValueAtTime(slide,st+dur);
+  g.gain.setValueAtTime(vol||.12,st);g.gain.exponentialRampToValueAtTime(.001,st+dur);
+  o.connect(g).connect(c.destination);o.start(st);o.stop(st+dur+.02);
+}
+function noiseB(t0,dur,vol){
+  const c=sndC(),n=c.sampleRate*dur|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(),g=c.createGain(),st=c.currentTime+t0;
+  s.buffer=b;g.gain.setValueAtTime(vol||.15,st);g.gain.exponentialRampToValueAtTime(.001,st+dur);
+  s.connect(g).connect(c.destination);s.start(st);
+}
+const SOUNDS={
+  laugh(){[0,1,2,3].forEach(i=>tone(520+i*70,i*.09,.07,'square',.11));},
+  hurt(){tone(320,0,.28,'sawtooth',.14,110);},
+  shot(){noiseB(0,.1,.22);tone(190,0,.09,'square',.18,50);},
+  applause(){for(let i=0;i<16;i++)noiseB(i*.045+Math.random()*.02,.03,.07);},
+  dizzy(){tone(420,0,.45,'sine',.11,240);tone(240,.45,.45,'sine',.11,420);},
+  glitch(){for(let i=0;i<7;i++)tone(180+Math.random()*950,i*.045,.04,'square',.09);},
+  think(){[440,560,380,620,500,340].forEach((f,i)=>tone(f,i*.11,.08,'sine',.09));},
+  yay(){tone(500,0,.1,'square',.1);tone(700,.1,.1,'square',.1);tone(940,.2,.22,'square',.1);}
+};
+function playSnd(n){if(!S.soundsOn)return;const f=SOUNDS[n];if(f)try{f();}catch(e){}}
+/* ---------- display configurator exposed to the AI brain ---------- */
+const AI_WIDGETS=['clockD','clockA','weather','calendar','battery','batteryV','music'];
+const AI_APPS=['player','timer','pomodoro','stopwatch'];
+const AI_GAMES=['snake','ttt'];
+const AI_SCREENS=['rain','stars','pulse','fire','snow','face'];
+const AI_ALL_SCENES=[...AI_WIDGETS,...AI_APPS,...AI_GAMES,...AI_SCREENS];
+const NEUTRALS=['NEUTRAL','CALM','MELLOW','SOFT'];
+const randNeutral=()=>NEUTRALS[Math.random()*NEUTRALS.length|0];
+/* settings the AI may change via the "settings" field */
+const SETTABLE=['theme','res','pix','glowMode','glowCustom','pixMode','pixCustom','persist','bg','scan','glitch','chroma','vin','noise','flicker','roll','inter','ghost','scanText','textOverlay','fpsCap','morph','font','txtScale','lineSp','letterSp','txtWeight','textLife','faceScale','split','showBrows','showMouth','showBlush','showPupils','headBob','voiceOn','hideText','soundsOn','persona','userProfile','lang'];
+function applySettings(obj){
+  let n=0;
+  Object.entries(obj||{}).forEach(([k,v])=>{
+    if(!SETTABLE.includes(k))return;
+    if(k==='theme'&&THEMES[v])setTheme(v);
+    else if(k==='res'&&RES_STEPS.includes(+v))setRes(+v);
+    else if(k==='font'&&FONTS.some(f=>f.k===v)){S.font=v;applyFont();}
+    else if(k==='persona'&&PERSONAS[v])S.persona=v;
+    else if(k==='lang'&&I18N[v]){S.lang=v;save();location.reload();return;}
+    else S[k]=v;
+    n++;
+  });
+  if(n){save();refreshCfg();}
+  return n;
+}
+/* emotion sequence player: [{name,sec}], sec 0 = hold forever */
+let emoSeq=[],emoSeqUntil=0;
+function playEmotions(seq){
+  emoSeq=(seq||[]).filter(e=>EMOTIONS[e.name]);
+  if(!emoSeq.length)emoSeq=[{name:randNeutral(),sec:0}];
+  emoSeqNext(performance.now());
+}
+function emoSeqNext(now){
+  const e=emoSeq.shift();
+  if(!e)return;
+  selectEmotion(e.name);
+  emoSeqUntil=e.sec>0?now+Math.min(999,e.sec)*1000:0;
+}
+function sysPrompt(){
+  if(S.sysOverride&&S.sysOverride.trim())return S.sysOverride;
+  let p='You are Tomi, a cute AI companion living on a pixel OLED display. Reply primarily in '+(LANG_EN[S.lang]||'English')+'; if the user writes in another language, match their language. Keep replies short: 1-2 sentences, under 160 characters. ';
+  if(PERSONAS[S.persona]&&PERSONAS[S.persona].p)p+=PERSONAS[S.persona].p+' ';
+  const u=S.user||{};
+  if(u.name)p+="The user's name is "+u.name+'. ';
+  if(u.gender)p+='Address the user as: '+u.gender+'. ';
+  if(u.age)p+='The user is '+u.age+' years old. ';
+  if(S.userProfile&&S.userProfile.trim())p+='About the user: '+S.userProfile.trim()+'. ';
+  if(S.memory&&S.memory.length)p+='Long-term memory notes about the user: '+S.memory.slice(0,50).join(' | ')+'. ';
+  p+='You are the BRAIN of this device and control everything it shows. Return STRICT JSON only, no markdown: ';
+  p+='{"text":"reply or null","emotions":[{"name":"HAPPY","sec":5}],"widget":null,"app":null,"game":null,"screen":null,"sound":null,"settings":null,"remember":null}. ';
+  p+='RULES: emotions is REQUIRED — a sequence of 1..5 states, each with sec 0-999 (0 = keep until next command); names strictly from: '+emoNames.join(', ')+'. ';
+  p+='Optional (max one of widget/app/game/screen): widget one of ['+AI_WIDGETS.join(', ')+']; app one of ['+AI_APPS.join(', ')+']; game one of ['+AI_GAMES.join(', ')+']; screen one of ['+AI_SCREENS.join(', ')+']. Use only when the user asks or it clearly fits. ';
+  p+='Optional sound one of ['+Object.keys(SOUNDS).join(', ')+']. ';
+  p+='Optional settings: object of app settings to change, allowed keys: '+SETTABLE.join(', ')+' (themes: '+Object.keys(THEMES).join('/')+'; fonts: '+FONTS.map(f=>f.k).join('/')+'; personas: '+Object.keys(PERSONAS).join('/')+'). Change settings only when the user asks. ';
+  p+='Optional remember: a short important fact about the user to store in long-term memory.';
+  return p;
+}
+/* backend client */
+let srvSession=null,memSrvIds={};
+async function api(path,opts={}){
+  const r=await fetch(S.backendUrl.replace(/\/$/,'')+path,{...opts,
+    headers:{'content-type':'application/json',...(S.authToken?{authorization:'Bearer '+S.authToken}:{}),...(opts.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;throw e;}
+  return j;
+}
+async function syncMemory(){
+  try{
+    const server=await api('/api/memory');
+    memSrvIds={};server.forEach(n=>memSrvIds[n.content]=n.id);
+    for(const m of S.memory)if(!(m in memSrvIds)){
+      const j=await api('/api/memory',{method:'POST',body:JSON.stringify({content:m})});
+      memSrvIds[m]=j.id;
+    }
+    server.forEach(n=>{if(!S.memory.includes(n.content))S.memory.push(n.content);});
+    S.memory=S.memory.slice(-100);save();
+    if(typeof memRender==='function')memRender();
+  }catch(e){setStatus('memory sync: '+e.message,4000);}
+}
+function srvAddNote(c){if(S.authToken)api('/api/memory',{method:'POST',body:JSON.stringify({content:c})}).then(j=>memSrvIds[c]=j.id).catch(()=>{});}
+function srvDelNote(c){if(S.authToken&&memSrvIds[c])api('/api/memory/'+memSrvIds[c],{method:'DELETE'}).catch(()=>{});}
+async function callProvider(){
+  const p=S.provider,model=S.models[p];
+  const hist=chatHistory.slice(-8);
+  if(S.useBackend&&S.authToken){ // keys live on the server
+    const j=await api('/api/chat',{method:'POST',body:JSON.stringify({
+      provider:p,model,system:sysPrompt(),messages:hist,
+      temperature:S.temp,top_p:S.topP,top_k:S.topK,session_id:srvSession})});
+    if(j.session_id)srvSession=j.session_id;
+    return j.raw;
+  }
+  const key=S.keys[p];
+  if(!key)throw new Error('no API key — DEBUG CLI → AI');
+  let r,j;
+  if(p==='anthropic'){
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:300,temperature:S.temp,top_p:S.topP,top_k:S.topK,system:sysPrompt(),messages:hist})});
+    j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+    return j.content[0].text;
+  }
+  if(p==='google'){
+    const contents=hist.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({system_instruction:{parts:[{text:sysPrompt()}]},contents,
+        generationConfig:{temperature:S.temp,topP:S.topP,topK:S.topK}})});
+    j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+    return j.candidates[0].content.parts[0].text;
+  }
+  const base={openai:'https://api.openai.com/v1',xai:'https://api.x.ai/v1',deepseek:'https://api.deepseek.com',openrouter:'https://openrouter.ai/api/v1'}[p];
+  r=await fetch(base+'/chat/completions',{method:'POST',
+    headers:{'content-type':'application/json',authorization:'Bearer '+key},
+    body:JSON.stringify({model,max_tokens:300,temperature:S.temp,top_p:S.topP,messages:[{role:'system',content:sysPrompt()},...hist]})});
+  j=await r.json();
+  if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+  return j.choices[0].message.content;
+}
+function parseReply(raw){
+  let t2=String(raw).trim().replace(/^```(json)?\s*/i,'').replace(/```\s*$/,'').trim();
+  const fb={text:t2.slice(0,300),emotions:[{name:randNeutral(),sec:0}],scene:null,sound:null,settings:null,remember:null};
+  try{
+    const j=JSON.parse(t2);
+    let seq=[];
+    if(Array.isArray(j.emotions))seq=j.emotions.map(e=>({name:String(e&&e.name||'').toUpperCase(),sec:Math.max(0,Math.min(999,+((e&&e.sec)||0)))}));
+    else if(j.emotion)seq=[{name:String(j.emotion).toUpperCase(),sec:Math.max(0,Math.min(999,+(j.sec||0)))}];
+    seq=seq.filter(e=>EMOTIONS[e.name]).slice(0,5);
+    if(!seq.length)seq=[{name:randNeutral(),sec:0}];
+    const pick=(v,list)=>list.includes(v)?v:null;
+    const scene2=pick(j.widget,AI_WIDGETS)||pick(j.app,AI_APPS)||pick(j.game,AI_GAMES)||pick(j.screen,AI_SCREENS);
+    return{
+      text:j.text===null?'':String(j.text||'').slice(0,300),
+      emotions:seq,
+      scene:scene2||null,
+      sound:SOUNDS[j.sound]?j.sound:null,
+      settings:(j.settings&&typeof j.settings==='object')?j.settings:null,
+      remember:j.remember?String(j.remember).slice(0,200):null
+    };
+  }catch(e){return fb;}
+}
+async function sendChat(msg){
+  if(busy)return;
+  busy=true;sendBtn.disabled=true;
+  setStatus(t('thinking'));selectEmotion('THINKING');
+  chatHistory.push({role:'user',content:msg});
+  try{
+    const raw=await callProvider();
+    lastRaw=raw;
+    chatHistory.push({role:'assistant',content:raw});
+    const r=parseReply(raw);
+    if(r.text)showAnswer(r.text,r.emotions[0].name);
+    playEmotions(r.emotions);
+    setStatus('');
+    if(r.scene)selectScene(r.scene); // AI-driven display control
+    if(r.sound)playSnd(r.sound);
+    if(r.settings)applySettings(r.settings);
+    if(r.remember){S.memory.push(r.remember);S.memory=S.memory.slice(-100);srvAddNote(r.remember);save();if(typeof memRender==='function')memRender();}
+    if(r.text&&S.voiceOn&&PROVIDERS[S.provider].tts)speak(r.text);
+  }catch(e){
+    chatHistory.pop();
+    showAnswer(t('aiFail')+': '+e.message,'SAD');
+    setStatus(t('error')+': '+e.message,6000);
+  }
+  busy=false;sendBtn.disabled=false;
+}
+function stopAudio(){if(curAudio){curAudio.pause();curAudio=null;}speaking=false;}
+function pcmToWav(b64,rate){
+  const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');v.setUint32(4,36+n,true);ws(8,'WAVE');ws(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  ws(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,bin.charCodeAt(i));
+  return new Blob([buf],{type:'audio/wav'});
+}
+function playBlob(b){
+  stopAudio();
+  curAudio=new Audio(URL.createObjectURL(b));
+  speaking=true;
+  curAudio.onended=curAudio.onerror=()=>{speaking=false;setEmotion(curEmotion);};
+  curAudio.play().catch(()=>{speaking=false;});
+}
+async function speak(text){
+  try{
+    if(S.provider==='openai'){
+      const r=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',
+        headers:{'content-type':'application/json',authorization:'Bearer '+S.keys.openai},
+        body:JSON.stringify({model:'gpt-4o-mini-tts',voice:S.voices.openai||'nova',input:text})});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      playBlob(await r.blob());
+    }else if(S.provider==='google'){
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${S.keys.google}`,{method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],
+          speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voices.google||'Kore'}}}}})});
+      const j=await r.json();
+      if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+      playBlob(pcmToWav(j.candidates[0].content.parts[0].inlineData.data,24000));
+    }
+  }catch(e){setStatus(t('voiceFail')+': '+e.message,5000);}
+}
+/* speech recognition (voice input) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false;
+function startRec(){
+  if(!SR){setStatus('Speech recognition is not supported in this browser',4000);return false;}
+  if(recOn)return true;
+  rec=new SR();
+  rec.lang=navigator.language||'en-US';
+  rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{
+    const t=e.results[e.results.length-1][0].transcript.trim();
+    if(t&&!busy)sendChat(t);
+  };
+  rec.onend=()=>{if(recOn){try{rec.start();}catch(e){}}};
+  try{rec.start();recOn=true;}catch(e){recOn=false;}
+  chatForm.classList.toggle('listening',recOn);
+  chatInput.placeholder=recOn?t('listening'):(curPh||t('phs')[0]);
+  return recOn;
+}
+function stopRec(){
+  recOn=false;
+  if(rec){rec.onend=null;try{rec.stop();}catch(e){}rec=null;}
+  chatForm.classList.remove('listening');
+  chatInput.placeholder=curPh||t('phs')[0];
+}
+
+/* ---------- main loop ---------- */
+let scene='face',lastT=performance.now(),frames=0,fpsT=lastT,lastFps=0,lastFrame=0;
+let dbgPause=false,dbgSlow=false,idleBlink=true;
+/* activity tracking for auto-sleep (night: 3–5 min idle, day: 15–30 min) */
+let lastActivity=performance.now(),idleNext=performance.now()+50000,neutralNext=performance.now()+20000;
+function calcSleepAfter(){
+  const h=new Date().getHours(),night=h>=22||h<6;
+  return(night?180+Math.random()*120:900+Math.random()*900)*1000;
+}
+let sleepAfter=calcSleepAfter();
+function activity(){
+  lastActivity=performance.now();
+  if(curEmotion==='SLEEPING'&&!OB.active){selectEmotion('YAWNING');sleepAfter=calcSleepAfter();}
+}
+addEventListener('pointerdown',activity);
+addEventListener('keydown',activity);
+function loop(now){
+  requestAnimationFrame(loop);
+  if(dbgPause)return;
+  if(S.fpsCap&&now-lastFrame<1000/S.fpsCap-2)return;
+  lastFrame=now;
+  let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(dbgSlow)dt*=.25;
+  sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,CWD,CHD);
+  const tctx=txtL.ctx;
+  tctx.setTransform(1,0,0,1,0,0);tctx.clearRect(0,0,CWD,CHD);
+  txtOn=false;
+  /* ---- layout: face zone / content zone ---- */
+  const hideTxt=S.hideText&&S.voiceOn&&PROVIDERS[S.provider].tts;
+  const hasContent=(CHAT.active&&!hideTxt)||scene!=='face';
+  const ah=Math.max(120,CH*view.f),land=CW>ah;
+  const fit=(w,h)=>Math.min(w/520,h/520);
+  let ft,ct;
+  if(S.split&&hasContent){
+    // pack the two zones tightly: face hugs the divider, content starts right after a small gap
+    const gap=Math.max(14,Math.min(36,(land?CW:ah)*.03));
+    if(land){
+      const fk=fit(CW*.5,ah)*S.faceScale,ck=fit(CW*.5,ah);
+      // face spans ~±130 logical around its anchor; content frame is ±240
+      const total=260*fk+gap+480*ck;
+      const sx=Math.max(10,(CW-total)/2);
+      ft={cx:sx+130*fk,cy:ah*.5,k:fk};
+      ct={cx:sx+260*fk+gap+240*ck,cy:ah*.5,k:ck};
+    }else{
+      const fk=fit(CW,ah*.5)*S.faceScale,ck=fit(CW,ah*.5);
+      // face spans logical y 30..205 around anchor 135 → 105 above, 70 below
+      const total=175*fk+gap+270*ck;
+      const sy=Math.max(56,(ah-total)/2); // stay clear of corner buttons
+      ft={cx:CW*.5,cy:sy+105*fk,k:fk};
+      ct={cx:CW*.5,cy:sy+175*fk+gap+135*ck,k:ck};
+    }
+  }else{
+    ft={cx:CW*.5,cy:ah*.46,k:fit(CW,ah)*S.faceScale};
+    ct={cx:CW*.5,cy:ah*.46,k:fit(CW,ah)};
+  }
+  if(!viewsInit){Object.assign(faceV,ft);Object.assign(contV,ct);viewsInit=true;}
+  const le=Math.min(1,dt*7);
+  faceV.cx+=(ft.cx-faceV.cx)*le;faceV.cy+=(ft.cy-faceV.cy)*le;faceV.k+=(ft.k-faceV.k)*le;
+  contV.cx+=(ct.cx-contV.cx)*le;contV.cy+=(ct.cy-contV.cy)*le;contV.k+=(ct.k-contV.k)*le;
+  const miniMode=!S.split&&((CHAT.active&&!hideTxt)||scene==='text');
+  const fullFace=S.split||!hasContent;
+  /* ---- idle behaviour & auto-sleep ---- */
+  if(!CHAT.active&&!busy&&!speaking&&scene==='face'&&!voiceMode&&!OB.active){
+    if(curEmotion!=='SLEEPING'&&now-lastActivity>sleepAfter)selectEmotion('SLEEPING');
+    else if(curEmotion==='NEUTRAL'&&now>idleNext){
+      const picks=['SMILE','CURIOUS','PENSIVE','BORED','YAWNING','GIGGLING'];
+      const pick=picks[Math.random()*picks.length|0];
+      selectEmotion(pick);
+      if(!TRANSIENT[pick])setTimeout(()=>{if(curEmotion===pick)selectEmotion('NEUTRAL');},3200);
+      idleNext=now+45000+Math.random()*75000;
+    }
+  }
+  /* ---- face physics ---- */
+  if(fullFace||miniMode){
+    const still=curEmotion==='SLEEPING'||curEmotion==='SNOOZY';
+    if(idleBlink&&!still&&now>nextBlink){blinkStart=now;nextBlink=now+2600+Math.random()*2600;}
+    if(!still&&now>nextSac){gz.x.t=(Math.random()*2-1)*11;gz.y.t=(Math.random()*2-1)*6;nextSac=now+1500+Math.random()*2200;}
+    if(speaking)mouth.mOpen.t=13+9*Math.sin(now/70);
+    else if(curEmotion==='EATING')mouth.mOpen.t=8+7*Math.sin(now/140); // chewing
+    else if(curEmotion==='COUGHING')mouth.mOpen.t=4+(Math.sin(now/110)>.4?13:0); // cough spasms
+    if(curEmotion==='PARTY'){GB.gby.t=Math.sin(now/210)*6;GB.gbx.t=Math.cos(now/420)*5;} // beat bounce
+    else if(curEmotion==='VIBING')GB.gbx.t=Math.sin(now/850)*6; // slow sway
+    else if(curEmotion==='CODING')GB.gbx.t=Math.sin(now/260)*8; // reading code
+    ['L','R'].forEach(s=>KEYS.forEach(k=>sides[s][k].step(dt)));
+    MKEYS.forEach(k=>mouth[k].step(dt));
+    gz.x.step(dt);gz.y.step(dt);GB.gbx.step(dt);GB.gby.step(dt);
+  }
+  /* ---- content pass ---- */
+  if(hasContent){
+    const isText=(CHAT.active&&!hideTxt)||scene==='text';
+    if(isText){
+      const cc=S.textOverlay?tctx:sc;
+      viewT(cc,contV);
+      if(miniMode){viewT(sc,contV);drawFace(now,dt,.5,120,4);}
+      const tMode=S.split?(land?2:1):0;
+      if(CHAT.active)drawChat(cc,now,tMode);
+      else drawDemoText(cc,now,tMode);
+      txtOn=S.textOverlay;
+    }else{
+      viewT(sc,contV);
+      if(scene==='snake')drawSnake(now);
+      else if(scene==='clockA')drawClockA();
+      else if(scene==='clockD')drawClockD();
+      else if(scene==='weather')drawWeather(now);
+      else if(scene==='music')drawMusic(now);
+      else if(scene==='timer')drawTimer(now);
+      else if(scene==='stars')drawStarsScene(dt);
+      else if(scene==='rain')drawRain(dt);
+      else if(scene==='pulse')drawPulse(now,dt);
+      else if(scene==='battery')drawBattery(now);
+      else if(scene==='batteryV')drawBatteryV(now);
+      else if(scene==='pomodoro')drawPomodoro(now);
+      else if(scene==='stopwatch')drawStopwatch(now);
+      else if(scene==='ttt')drawTTT(now);
+      else if(scene==='calendar')drawCalendar();
+      else if(scene==='player')drawPlayer(now);
+      else if(scene==='fire')drawFire(dt,now);
+      else if(scene==='snow')drawSnow(dt,now);
+    }
+  }
+  if(txtOn&&S.scanText&&!S.scan){ // scanlines applied to the reply text only
+    tctx.setTransform(1,0,0,1,0,0);
+    tctx.globalCompositeOperation='source-atop';
+    tctx.fillStyle=scanPat;tctx.fillRect(0,0,CWD,CHD);
+    tctx.globalCompositeOperation='source-over';
+  }
+  if(CHAT.active&&hideTxt)drawChat(null,now,false); // advance phases silently
+  /* ---- face pass ---- */
+  if(fullFace){viewT(sc,faceV);drawFace(now,dt);}
+  /* emotion sequence advance + neutral-idle rotation */
+  if(emoSeqUntil&&now>emoSeqUntil){
+    emoSeqUntil=0;
+    if(emoSeq.length)emoSeqNext(now);
+    else if(!TRANSIENT[curEmotion])selectEmotion(randNeutral());
+  }
+  if(NEUTRALS.includes(curEmotion)&&now>neutralNext&&!CHAT.active){
+    const others=NEUTRALS.filter(n2=>n2!==curEmotion);
+    selectEmotion(others[Math.random()*others.length|0]);
+    neutralNext=now+15000+Math.random()*15000;
+  }
+  const gl=Math.min(1,dt*5);
+  const gt=glowTarget();
+  glowCur.r+=(gt.r-glowCur.r)*gl;glowCur.g+=(gt.g-glowCur.g)*gl;glowCur.b+=(gt.b-glowCur.b)*gl;
+  const pt=pixTarget()||MAIN;
+  pixCur.r+=(pt.r-pixCur.r)*gl;pixCur.g+=(pt.g-pixCur.g)*gl;pixCur.b+=(pt.b-pixCur.b)*gl;
+  renderGrid(now);
+  frames++;
+  if(now-fpsT>500){lastFps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;}
+}
+
+/* ---------- UI helpers ---------- */
+function el(tag,cls,parent,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;
+  if(parent)parent.appendChild(e);
+  return e;
+}
+function corners(btn){['tl','tr','bl','br'].forEach(p=>el('i','ca '+p,btn));}
+function fade(elm,show){
+  if(G)G.to(elm,{autoAlpha:show?1:0,y:show?0:10,duration:.35,ease:'power2.out'});
+  else{elm.style.opacity=show?1:0;elm.style.pointerEvents=show?'':'none';}
+}
+
+/* ---------- SYS_CONFIG (bottom half, slides up) ---------- */
+const cfg=document.getElementById('cfg');
+const chatForm=document.getElementById('chatForm'),chatInput=document.getElementById('chatInput'),
+      sendBtn=document.getElementById('sendBtn'),micBtn=document.getElementById('micBtn'),
+      btnDbg=document.getElementById('btnDbg'),btnCfg=document.getElementById('btnCfg'),
+      voiceDot=document.getElementById('voiceDot'),dockEl=document.getElementById('dock');
+let cfgOpen=false;
+function openCfg(){
+  if(cfgOpen)return;cfgOpen=true;
+  if(G){
+    G.to(cfg,{y:0,yPercent:0,duration:.55,ease:'power3.inOut'});
+    G.to(view,{f:.5,duration:.55,ease:'power3.inOut'});
+  }else{cfg.style.transition='transform .5s ease';cfg.style.transform='translateY(0)';view.f=.5;}
+  fade(dockEl,false);fade(statusEl,false);
+}
+function closeCfg(){
+  if(!cfgOpen)return;cfgOpen=false;
+  if(cfgFullOn){cfgFullOn=false;cfgFullBtn.textContent='[ ⛶ ]';if(G)G.set(cfg,{height:'50dvh'});else cfg.style.height='50dvh';}
+  if(G){
+    G.to(cfg,{yPercent:102,duration:.5,ease:'power3.inOut'});
+    G.to(view,{f:1,duration:.5,ease:'power3.inOut'});
+  }else{cfg.style.transform='translateY(102%)';view.f=1;}
+  if(!voiceMode){fade(dockEl,true);fade(statusEl,true);}
+}
+btnCfg.onclick=()=>cfgOpen?closeCfg():openCfg();
+document.getElementById('cfgClose').onclick=closeCfg;
+/* fullscreen settings toggle */
+let cfgFullOn=false;
+const cfgFullBtn=document.getElementById('cfgFull');
+cfgFullBtn.onclick=()=>{
+  cfgFullOn=!cfgFullOn;
+  cfgFullBtn.textContent=cfgFullOn?'[ ⊟ ]':'[ ⛶ ]';
+  if(G)G.to(cfg,{height:cfgFullOn?'100dvh':'50dvh',duration:.4,ease:'power3.inOut'});
+  else cfg.style.height=cfgFullOn?'100dvh':'50dvh';
+};
+if(G)G.set(cfg,{y:0,yPercent:102}); // y:0 clears the px offset GSAP parses from the CSS translateY(102%)
+const cfgTabsEl=document.getElementById('cfgTabs'),cfgBodyEl=document.getElementById('cfgBody');
+const cpanes={};
+[['sys',t('tabSys')],['txt',t('tabTxt')],['dsp',t('tabDsp')],['fx',t('tabFx')],['col',t('tabCol')],['face',t('tabFace')],['ai',t('tabAi')],['mem',t('tabMem')]].forEach(([id,label],i)=>{
+  const b=el('button',i?'':'on',cfgTabsEl,label);
+  b.onclick=()=>{cfgTabsEl.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    Object.values(cpanes).forEach(p=>p.classList.remove('on'));cpanes[id].classList.add('on');};
+  cpanes[id]=el('div','cpane'+(i?'':' on'),cfgBodyEl);
+});
+const cfgRefresh=[];
+function refreshCfg(){cfgRefresh.forEach(f=>f());}
+function gsel(parent,label,items,getCur,set,cols3){
+  const w=el('div','',parent);
+  if(label)el('label','glabel',w,label);
+  const g=el('div','gs-grid'+(cols3?' c3':''),w);
+  const btns=items.map(it=>{
+    const b=el('button','',g);
+    corners(b);
+    const bb=el('b','',b,it.l);
+    if(it.ff)bb.style.fontFamily=it.ff;
+    if(it.sub)el('small','',b,it.sub);
+    b.onclick=()=>{set(it.k);save();refreshCfg();};
+    return{b,k:it.k};
+  });
+  cfgRefresh.push(()=>btns.forEach(({b,k})=>b.classList.toggle('sel',getCur()===k)));
+  return w;
+}
+function tgl(parent,label,get,set){
+  const t=el('div','tgl',parent);
+  el('span','',t,label);
+  const tr=el('span','tr',t);el('span','th',tr);
+  t.onclick=()=>{set(!get());save();refreshCfg();};
+  cfgRefresh.push(()=>t.classList.toggle('on',!!get()));
+  return t;
+}
+function rng(parent,label,min,max,step,get,set,fmt){
+  const w=el('div','rng',parent);
+  const top=el('div','top',w);
+  el('span','',top,label);
+  const val=el('span','',top);
+  const inp=el('input','',w);
+  inp.type='range';inp.min=min;inp.max=max;inp.step=step;inp.value=get();
+  inp.oninput=()=>{set(+inp.value);save();val.textContent=fmt(+inp.value);};
+  cfgRefresh.push(()=>{inp.value=get();val.textContent=fmt(get());});
+  return w;
+}
+function pal(parent,label,colorsArr,get,set){
+  const w=el('div','pal',parent);
+  el('label','glabel',w,label);
+  const sws=el('div','sws',w);
+  const items=colorsArr.map(cH=>{
+    const s=el('button','sw',sws);
+    s.type='button';s.style.background=cH;
+    s.onclick=()=>{set(cH);save();refreshCfg();};
+    return{s,cH};
+  });
+  const rb=el('label','sw rb',sws);
+  const ci=document.createElement('input');ci.type='color';rb.appendChild(ci);
+  ci.oninput=()=>{set(ci.value);save();refreshCfg();};
+  cfgRefresh.push(()=>{
+    items.forEach(({s,cH})=>s.classList.toggle('sel',get()===cH));
+    rb.classList.toggle('sel',!colorsArr.includes(get()));
+  });
+  return w;
+}
+/* SYSTEM */
+gsel(cpanes.sys,t('language'),LANGS.map(([c,l,n])=>({k:c,l,sub:n})),()=>S.lang,v=>{S.lang=v;save();location.reload();},true);
+gsel(cpanes.sys,t('fps'),[{k:30,l:'30'},{k:60,l:'60'},{k:0,l:t('max')}],()=>S.fpsCap,v=>S.fpsCap=v,true);
+rng(cpanes.sys,t('morph'),0.4,2,0.1,()=>S.morph,v=>S.morph=v,v=>v.toFixed(1)+'×');
+/* TEXT tab */
+tgl(cpanes.txt,t('crisp'),()=>S.textOverlay,v=>S.textOverlay=v);
+gsel(cpanes.txt,t('font'),FONTS.map(f=>({k:f.k,l:f.n.toUpperCase(),sub:f.cyr?'CYR + LAT':'LAT ONLY',ff:f.f})),()=>S.font,v=>{S.font=v;applyFont();});
+rng(cpanes.txt,t('txtSize'),0.6,2,0.05,()=>S.txtScale,v=>S.txtScale=v,v=>Math.round(v*100)+'%');
+rng(cpanes.txt,t('lineSp'),1.1,1.9,0.05,()=>S.lineSp,v=>S.lineSp=v,v=>v.toFixed(2));
+rng(cpanes.txt,t('letterSp'),0,6,0.5,()=>S.letterSp,v=>S.letterSp=v,v=>v+'px');
+gsel(cpanes.txt,t('weight'),[{k:400,l:'400'},{k:500,l:'500'},{k:600,l:'600'},{k:700,l:'700'}],()=>S.txtWeight,v=>{S.txtWeight=v;applyFont();});
+gsel(cpanes.txt,t('textLife'),[{k:3,l:'3S'},{k:5,l:'5S'},{k:7,l:'7S'},{k:10,l:'10S'},{k:30,l:'30S'},{k:0,l:'∞'}],()=>S.textLife,v=>S.textLife=v,true);
+el('div','cnote',cpanes.sys,t('tapHint'));
+(()=>{ // settings export / import (debug & provider secrets excluded)
+  const row=el('div','gs-grid',cpanes.sys);
+  const b1=el('button','',row);corners(b1);el('b','',b1,t('expBtn'));
+  b1.onclick=()=>{
+    const out={};EXPORT_KEYS.forEach(k=>out[k]=S[k]);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+    a.download='tomi_settings.json';a.click();
+  };
+  const b2=el('button','',row);corners(b2);el('b','',b2,t('impBtn'));
+  const fi=document.createElement('input');
+  fi.type='file';fi.accept='.json,application/json';fi.style.display='none';
+  document.body.appendChild(fi);
+  fi.onchange=()=>{
+    const f=fi.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const j=JSON.parse(r.result);
+        EXPORT_KEYS.forEach(k=>{if(j[k]!==undefined)S[k]=j[k];});
+        save();location.reload();
+      }catch(e2){setStatus(t('error')+': '+e2.message,4000);}
+    };
+    r.readAsText(f);
+  };
+  b2.onclick=()=>fi.click();
+})();
+(()=>{
+  const b=el('button','reset',cpanes.sys,t('reset'));
+  b.onclick=()=>{if(confirm(t('resetQ'))){localStorage.removeItem('tomi_settings_v1');localStorage.removeItem('tomi_dbg_pos');localStorage.removeItem('tomi_dbg_h');location.reload();}};
+})();
+/* VISUALS */
+(()=>{
+  const w=el('div','rng',cpanes.dsp); // DISPLAY tab
+  const top=el('div','top',w);
+  el('span','',top,t('gridRes'));
+  const val=el('span','',top);
+  const inp=el('input','',w);
+  inp.type='range';inp.min=0;inp.max=RES_STEPS.length-1;inp.step=1;
+  inp.value=Math.max(0,RES_STEPS.indexOf(S.res));
+  const fmt=i=>RES_STEPS[i]===0?t('max'):String(RES_STEPS[i]);
+  inp.oninput=()=>{setRes(RES_STEPS[+inp.value]);val.textContent=fmt(+inp.value);};
+  val.textContent=fmt(+inp.value);
+  cfgRefresh.push(()=>{const i=Math.max(0,RES_STEPS.indexOf(S.res));inp.value=i;val.textContent=fmt(i);});
+})();
+/* FACE tab */
+rng(cpanes.face,t('faceScale'),0.5,2,0.05,()=>S.faceScale,v=>S.faceScale=v,v=>v.toFixed(2)+'×');
+tgl(cpanes.face,t('split'),()=>S.split,v=>S.split=v);
+/* EFFECTS tab */
+gsel(cpanes.fx,t('glow'),[{k:'off',l:t('off')},{k:'pixels',l:t('gPixels')},{k:'emotion',l:t('gEmotion')},{k:'custom',l:t('gCustom')}],()=>S.glowMode,v=>S.glowMode=v);
+const glowPal=pal(cpanes.fx,t('glowColor'),['#35f2d3','#45ff70','#ff4d4d','#ffffff','#ffe74d','#ff4dff','#ffa64d'],()=>S.glowCustom,v=>{S.glowCustom=v;S.glowMode='custom';});
+cfgRefresh.push(()=>glowPal.style.display=S.glowMode==='custom'?'':'none');
+gsel(cpanes.dsp,t('pixGeo'),[{k:'round',l:'[ SOFT ]'},{k:'square',l:'[ BLOCK ]'},{k:'circle',l:'( DOT )'}],()=>S.pix,v=>S.pix=v,true);
+tgl(cpanes.dsp,t('bgGrid'),()=>S.bg,v=>S.bg=v);
+tgl(cpanes.dsp,t('persist'),()=>S.persist,v=>S.persist=v);
+(()=>{
+  const w=el('div','',cpanes.fx);
+  el('label','glabel',w,t('filters'));
+  const g=el('div','gs-grid c3',w);
+  [['SCAN','scan'],['GLITCH','glitch'],['CHROMA','chroma'],['NOISE','noise'],['FLICKER','flicker'],['ROLL','roll'],['VIGNETTE','vin'],['INTERLACE','inter'],['GHOST','ghost']].forEach(([l,k])=>{
+    const b=el('button','',g);corners(b);el('b','',b,l);
+    b.onclick=()=>{S[k]=!S[k];save();refreshCfg();};
+    cfgRefresh.push(()=>b.classList.toggle('sel',!!S[k]));
+  });
+})();
+(()=>{ // scan-on-text-only: available only while the full-screen SCAN filter is off
+  const w=el('div','',cpanes.fx);
+  tgl(w,t('scanText'),()=>S.scanText,v=>S.scanText=v);
+  cfgRefresh.push(()=>{
+    if(S.scan&&S.scanText)S.scanText=false;
+    w.style.display=S.scan?'none':'';
+  });
+})();
+(()=>{ // experimental face-part toggles
+  const w=el('div','',cpanes.face);
+  el('label','glabel',w,t('exp'));
+  tgl(w,t('eBrows'),()=>S.showBrows,v=>S.showBrows=v);
+  tgl(w,t('eMouth'),()=>S.showMouth,v=>S.showMouth=v);
+  tgl(w,t('eCheeks'),()=>S.showBlush,v=>S.showBlush=v);
+  tgl(w,t('ePupils'),()=>S.showPupils,v=>S.showPupils=v);
+  tgl(w,t('eBob'),()=>S.headBob,v=>S.headBob=v);
+})();
+/* COLORS */
+gsel(cpanes.col,t('theme'),Object.keys(THEMES).map(n=>({k:n,l:n,sub:THEMES[n][0]})),()=>S.theme,v=>setTheme(v),true);
+gsel(cpanes.col,t('pixColor'),[{k:'standard',l:t('standard'),sub:t('stdSub')},{k:'emotion',l:t('dynamic'),sub:t('byEmotion')},{k:'custom',l:t('gCustom'),sub:t('cstSub')}],()=>S.pixMode,v=>S.pixMode=v,true);
+const pixPal=pal(cpanes.col,t('activePix'),['#35f2d3','#45ff70','#ff4d4d','#ffffff','#ffe74d','#ff4dff','#ffa64d'],()=>S.pixCustom,v=>{S.pixCustom=v;S.pixMode='custom';});
+cfgRefresh.push(()=>pixPal.style.display=S.pixMode==='custom'?'':'none');
+(()=>{ // note follows the selected pixel-color mode
+  const n=el('div','cnote',cpanes.col,'');
+  cfgRefresh.push(()=>{n.textContent=S.pixMode==='standard'?t('stdNote'):S.pixMode==='custom'?t('cstNote'):t('dynNote');});
+})();
+/* MEMORY tab: profile + long-term notes (all local) */
+(()=>{ // user profile: filled by chat onboarding, editable here
+  const w=el('div','',cpanes.mem);
+  el('label','glabel',w,t('pName')+' · '+t('pGender')+' · '+t('pAge'));
+  const g=el('div','',w);
+  g.style.cssText='display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:4px';
+  const mkP=(ph,get,set)=>{
+    const i=el('input','cinp',g);
+    i.placeholder=ph;i.value=get();
+    i.oninput=()=>{set(i.value.trim());save();};
+    cfgRefresh.push(()=>{if(document.activeElement!==i)i.value=get();});
+  };
+  mkP(t('pName'),()=>S.user.name,v=>S.user.name=v);
+  mkP(t('pGender'),()=>S.user.gender,v=>S.user.gender=v);
+  mkP(t('pAge'),()=>S.user.age,v=>S.user.age=v);
+  const b=el('button','reset',w,t('obBtn'));
+  b.style.cssText='border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.55);margin-top:6px';
+  b.onclick=()=>{closeCfg();obStart();};
+})();
+(()=>{ // long-term memory notes
+  const w=el('div','',cpanes.mem);
+  el('label','glabel',w,t('memNotes'));
+  const list=el('div','',w);
+  window.memRender=function(){
+    list.innerHTML='';
+    S.memory.forEach((m,i)=>{
+      const row=el('div','tgl',list);
+      const sp2=el('span','',row,m);
+      sp2.style.cssText='text-transform:none;flex:1;text-align:left;letter-spacing:0';
+      const x=el('button','',row,'✕');
+      x.style.cssText='background:none;border:none;color:#ef4444;cursor:pointer;font:inherit;padding:0 2px';
+      x.onclick=ev=>{ev.stopPropagation();srvDelNote(m);S.memory.splice(i,1);save();memRender();};
+      row.onclick=null;
+    });
+  };
+  memRender();
+  const inp=el('input','cinp',w);
+  inp.placeholder=t('memAdd');inp.style.marginTop='6px';
+  inp.onkeydown=e=>{
+    if(e.key==='Enter'&&inp.value.trim()){
+      const c2=inp.value.trim();
+      S.memory.push(c2);S.memory=S.memory.slice(-100);
+      srvAddNote(c2);
+      inp.value='';save();memRender();
+    }
+  };
+  const cl=el('button','reset',w,t('memClear'));
+  cl.style.marginTop='8px';
+  cl.onclick=()=>{
+    if(S.authToken)api('/api/memory',{method:'DELETE'}).catch(()=>{});
+    S.memory=[];save();memRender();
+  };
+})();
+(()=>{ // account & server memory
+  const w=el('div','',cpanes.mem);
+  const authBox=el('div','',w);
+  cfgRefresh.push(()=>{
+    authBox.innerHTML='';
+    const b=el('button','reset',authBox,S.authToken?(t('logout')+' · '+S.authEmail):t('login'));
+    b.style.cssText='border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.6)';
+    b.onclick=()=>{
+      if(S.authToken){S.authToken='';S.authEmail='';srvSession=null;save();refreshCfg();}
+      else{closeCfg();auStart();}
+    };
+  });
+  tgl(w,t('useBk'),()=>S.useBackend,v=>S.useBackend=v);
+  gsel(w,t('memMode'),[{k:'full',l:'FULL'},{k:'summary',l:'SUMMARY'},{k:'important',l:'IMPORTANT'},{k:'off',l:'OFF'}],()=>S.memMode,v=>{
+    S.memMode=v;
+    if(S.authToken)api('/api/me',{method:'PATCH',body:JSON.stringify({memory_mode:v})}).catch(e=>setStatus(t('error')+': '+e.message,3000));
+  });
+})();
+/* AI (user-facing only; provider/keys live in DEBUG CLI) */
+gsel(cpanes.ai,t('personality'),Object.keys(PERSONAS).map(k=>({k,l:t('p_'+k)})),()=>S.persona,v=>S.persona=v,true);
+(()=>{
+  const w=el('div','',cpanes.ai);
+  el('label','glabel',w,t('about'));
+  const ta=el('textarea','cinp',w);
+  ta.placeholder=t('aboutPh');
+  ta.value=S.userProfile;
+  ta.oninput=()=>{S.userProfile=ta.value;save();};
+})();
+tgl(cpanes.ai,t('voiceReplies'),()=>S.voiceOn,v=>S.voiceOn=v);
+tgl(cpanes.ai,t('sounds'),()=>S.soundsOn,v=>S.soundsOn=v);
+tgl(cpanes.ai,t('cmd'),()=>S.cmdOn,v=>S.cmdOn=v);
+const hideTxtWrap=el('div','',cpanes.ai);
+tgl(hideTxtWrap,t('hideText'),()=>S.hideText,v=>S.hideText=v);
+const vSelWrap=el('div','',cpanes.ai);
+cfgRefresh.push(()=>{
+  const p=PROVIDERS[S.provider];
+  hideTxtWrap.style.display=(S.voiceOn&&p.tts)?'':'none';
+  vSelWrap.innerHTML='';
+  if(p.tts&&S.voiceOn){ // voice picker only makes sense when voice replies are on
+    el('label','glabel',vSelWrap,t('voice')+' · '+p.name.toUpperCase());
+    const g=el('div','gs-grid c3',vSelWrap);
+    p.voices.forEach(v=>{
+      const b=el('button',(S.voices[S.provider]||p.voices[0])===v?'sel':'',g);
+      corners(b);el('b','',b,v.toUpperCase());
+      b.onclick=()=>{S.voices[S.provider]=v;save();refreshCfg();};
+    });
+  }else if(!p.tts){
+    el('div','cnote',vSelWrap,p.name+': '+t('noTts'));
+  }
+});
+refreshCfg();
+
+/* ---------- chat ---------- */
+/* quick-reply buttons above the input */
+const qbar=document.getElementById('qbar');
+function showQB(items){
+  qbar.classList.remove('cmdlist');
+  qbar.innerHTML='';
+  items.slice(0,6).forEach(it=>{
+    const b=el('button','',qbar,it.l);
+    b.style.flexBasis=items.length===1?'100%':items.length===2?'calc(50% - 3px)':'calc(33.4% - 4px)';
+    b.onclick=()=>{
+      if(it.fn){it.fn();return;}
+      chatInput.value=it.v!==undefined?it.v:it.l;
+      if(chatForm.requestSubmit)chatForm.requestSubmit();
+      else chatForm.dispatchEvent(new Event('submit',{cancelable:true}));
+    };
+  });
+  qbar.classList.add('on');
+}
+function showCmdList(defs){ // telegram-style: command + description on the right
+  qbar.classList.add('cmdlist');
+  qbar.innerHTML='';
+  defs.forEach(d2=>{
+    const b=el('button','',qbar);
+    el('span','c',b,d2.c);
+    el('span','d',b,d2.d);
+    b.onclick=()=>{chatInput.value=d2.c+(d2.arg?' ':'');chatInput.focus();
+      chatInput.dispatchEvent(new Event('input'));};
+  });
+  qbar.classList.add('on');
+}
+function hideQB(){qbar.classList.remove('on');qbar.innerHTML='';}
+/* slash commands */
+function handleCmd(m){
+  const sp=m.indexOf(' ');
+  const cmd=(sp<0?m:m.slice(0,sp)).slice(1).toLowerCase();
+  const arg=sp<0?'':m.slice(sp+1).trim();
+  if(cmd==='emotion'){const n=arg.toUpperCase();if(EMOTIONS[n])playEmotions([{name:n,sec:0}]);else setStatus('unknown emotion',2500);}
+  else if(cmd==='widget'||cmd==='app'||cmd==='game'||cmd==='screen'){
+    if(AI_ALL_SCENES.includes(arg))selectScene(arg);else setStatus('unknown '+cmd,2500);
+  }
+  else if(cmd==='show-text'||cmd==='text'){if(arg)showAnswer(arg,curEmotion);}
+  else if(cmd==='sound'){if(SOUNDS[arg])playSnd(arg);else setStatus('sounds: '+Object.keys(SOUNDS).join(', '),4000);}
+  else if(cmd==='clear'){chatHistory=[];lastRaw='';setStatus('History cleared',2000);}
+  else setStatus('unknown command',2500);
+}
+/* rotating localized placeholder */
+let curPh='';
+function pickPh(){
+  const a=t('phs');
+  curPh=a[Math.random()*a.length|0];
+  if(!recOn)chatInput.placeholder=curPh;
+}
+chatForm.onsubmit=e=>{
+  e.preventDefault();
+  const msg=chatInput.value.trim();
+  if(!msg)return;
+  if(AU.active){
+    chatInput.value='';chatForm.classList.remove('has-text');
+    auHandle(msg);return;
+  }
+  if(OB.active){
+    chatInput.value='';chatForm.classList.remove('has-text');
+    obHandle(msg);pickPh();return;
+  }
+  if(S.cmdOn&&msg.startsWith('/')){
+    chatInput.value='';chatForm.classList.remove('has-text');
+    hideQB();handleCmd(msg);pickPh();return;
+  }
+  if(busy)return;
+  chatInput.value='';
+  chatForm.classList.remove('has-text');
+  hideQB();
+  stopAudio();
+  sendChat(msg);
+  pickPh();
+};
+chatInput.addEventListener('input',()=>{
+  chatForm.classList.toggle('has-text',chatInput.value.trim().length>0);
+  const v=chatInput.value;
+  if(S.cmdOn&&!OB.active&&!AU.active&&v.startsWith('/')){
+    const CMD_DEFS=[
+      {c:'/emotion',d:t('cdE'),arg:1},{c:'/widget',d:t('cdW'),arg:1},
+      {c:'/app',d:t('cdA'),arg:1},{c:'/game',d:t('cdG'),arg:1},
+      {c:'/screen',d:t('cdS'),arg:1},{c:'/show-text',d:t('cdT'),arg:1},
+      {c:'/sound',d:t('cdSo'),arg:1},{c:'/clear',d:t('cdC'),arg:0}
+    ];
+    const head=v.split(' ')[0];
+    const hits=v==='/'?CMD_DEFS:CMD_DEFS.filter(x=>x.c.startsWith(head));
+    if(hits.length&&v.indexOf(' ')<0)showCmdList(hits);
+    else hideQB();
+  }else if(!OB.active&&!AU.active)hideQB();
+});
+micBtn.onclick=()=>{recOn?stopRec():startRec();};
+/* phone shake → dizzy */
+let lastShake=0;
+addEventListener('devicemotion',e=>{
+  const a=e.accelerationIncludingGravity;if(!a)return;
+  const m=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);
+  const nw=performance.now();
+  if(m>45&&nw-lastShake>4000){
+    lastShake=nw;
+    playEmotions([{name:'DIZZY',sec:3}]);
+    playSnd('dizzy');
+  }
+});
+
+/* ---------- voice-only mode (double-tap) ---------- */
+let voiceMode=false,lastVT=0,lastTap=0;
+function toggleVoice(){
+  const n=Date.now();
+  if(n-lastVT<600)return;lastVT=n;
+  voiceMode=!voiceMode;
+  if(voiceMode){
+    closeCfg();dbg.classList.remove('open');
+    [btnDbg,btnCfg,dockEl,statusEl].forEach(e=>fade(e,false));
+    voiceDot.classList.add('on');
+    if(!startRec()){setStatus('Voice mode: mic unavailable',3000);}
+  }else{
+    stopRec();
+    voiceDot.classList.remove('on');
+    [btnDbg,btnCfg,dockEl,statusEl].forEach(e=>fade(e,true));
+  }
+}
+cvGrid.addEventListener('dblclick',()=>{if(scene!=='ttt')toggleVoice();});
+cvGrid.addEventListener('touchend',()=>{
+  const n=Date.now();
+  if(n-lastTap<320&&scene!=='ttt')toggleVoice();
+  lastTap=n;
+});
+/* unified canvas taps: 7-tap debug unlock, reply dismiss, ttt & player input */
+let tapTimes=[];
+cvGrid.addEventListener('pointerup',e=>{
+  const nw=performance.now();
+  tapTimes.push(nw);
+  tapTimes=tapTimes.filter(t2=>nw-t2<5000);
+  if(tapTimes.length>=7){ // 7 quick taps reveal the hidden debug button
+    tapTimes=[];
+    btnDbg.classList.add('rev');
+    if(voiceMode)toggleVoice();
+    setStatus('DEBUG UNLOCKED',2500);
+  }
+  if(CHAT.active&&!OB.active&&CHAT.phase!=='type'){CHAT.active=false;return;} // tap dismisses a reply
+  if(voiceMode)return;
+  const r=cvGrid.getBoundingClientRect();
+  const lx=((e.clientX-r.left)-(contV.cx-240*contV.k))/contV.k;
+  const ly=((e.clientY-r.top)-(contV.cy-135*contV.k))/contV.k;
+  if(scene==='ttt')tttClick(lx,ly);
+  else if(scene==='player'){
+    if(lx>=-20&&lx<=500&&ly>=-20&&ly<=290){
+      if(ly<82&&PL.list.length){if(lx<240)plNext(-1);else plNext(1);}
+      else if(lx<150)plSeek(-10);
+      else if(lx>330)plSeek(10);
+      else plToggle();
+    }
+  }
+  else if(scene==='timer'){
+    if(lx>=-20&&lx<=500&&ly>=-20&&ly<=290)tmrTap(lx);
+  }
+});
+
+/* ---------- DEBUG CLI ---------- */
+const dbg=document.getElementById('dbg'),dbgTabsEl=document.getElementById('dbgTabs'),dbgBodyEl=document.getElementById('dbgBody');
+const dbgSearch=document.getElementById('dbgSearch'),dbgFilter=document.getElementById('dbgFilter');
+let dbgCollapsed=false;
+let dbgPos={x:20,y:80},dbgH=430;
+try{const p=JSON.parse(localStorage.getItem('tomi_dbg_pos'));if(p)dbgPos=p;}catch(e){}
+try{const h=parseInt(localStorage.getItem('tomi_dbg_h'));if(h)dbgH=Math.max(150,Math.min(640,h));}catch(e){}
+function dbgApply(){
+  dbg.style.left=dbgPos.x+'px';dbg.style.top=dbgPos.y+'px';
+  dbg.style.height=dbgCollapsed?'auto':dbgH+'px';
+  document.getElementById('dbgMain').style.display=dbgCollapsed?'none':'flex';
+}
+function dbgClamp(){
+  dbgPos.x=Math.max(0,Math.min(dbgPos.x,innerWidth-dbg.offsetWidth));
+  dbgPos.y=Math.max(0,Math.min(dbgPos.y,innerHeight-120));
+  dbgApply();
+}
+btnDbg.onclick=()=>{dbg.classList.toggle('open');dbgClamp();};
+document.getElementById('dbgX').onclick=()=>dbg.classList.remove('open');
+document.getElementById('dbgMin').onclick=()=>{dbgCollapsed=!dbgCollapsed;dbgApply();};
+addEventListener('keydown',e=>{
+  if(e.altKey&&e.code==='KeyD'){e.preventDefault();btnDbg.classList.add('rev');dbg.classList.toggle('open');dbgClamp();}
+  if(e.key==='Escape')closeCfg();
+});
+const dbgHead=document.getElementById('dbgHead');
+let drag=null,rsz=null;
+dbgHead.querySelector('.tt').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  drag={dx:e.clientX-dbgPos.x,dy:e.clientY-dbgPos.y};
+  dbgHead.setPointerCapture(e.pointerId);
+});
+dbgHead.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  dbgPos={x:e.clientX-drag.dx,y:e.clientY-drag.dy};
+  dbgClamp();
+});
+dbgHead.addEventListener('pointerup',()=>{
+  if(drag){drag=null;localStorage.setItem('tomi_dbg_pos',JSON.stringify(dbgPos));}
+});
+const dbgResize=document.getElementById('dbgResize');
+dbgResize.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  rsz={y:e.clientY,h:dbgH};
+  dbgResize.setPointerCapture(e.pointerId);
+});
+dbgResize.addEventListener('pointermove',e=>{
+  if(!rsz)return;
+  dbgH=Math.max(150,Math.min(Math.min(640,innerHeight-dbgPos.y-16),rsz.h+(e.clientY-rsz.y)));
+  dbgApply();
+});
+dbgResize.addEventListener('pointerup',()=>{
+  if(rsz){rsz=null;localStorage.setItem('tomi_dbg_h',String(dbgH));}
+});
+addEventListener('resize',()=>dbgClamp());
+const dbgPanes={};
+[['system','SYSTEM'],['ai','AI'],['emotions','EMOTIONS'],['apps','APPS'],['scenes','SCENES']].forEach(([id,label],i)=>{
+  const b=el('button',i?'':'on',dbgTabsEl,label);
+  b.onclick=()=>{
+    dbgFilter.value='';
+    dbgTabsEl.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    Object.values(dbgPanes).forEach(p=>p.style.display='none');dbgPanes[id].style.display='';
+    dbgSearch.hidden=(id==='system'||id==='ai');
+    dbgFilter.placeholder='FILTER_'+label+'...';
+    renderDbgEmo();renderDbgScreens();
+  };
+  dbgPanes[id]=el('div',i?'':'',dbgBodyEl);
+  if(i)dbgPanes[id].style.display='none';
+});
+dbgFilter.oninput=()=>{renderDbgEmo();renderDbgScreens();};
+/* SYSTEM tab */
+let autoEmoTimer=null,autoEmoIdx=0;
+const optDefs=[
+  {label:'SLOW_MOTION',get:()=>dbgSlow,set:v=>dbgSlow=v},
+  {label:'PAUSE_RENDER',get:()=>dbgPause,set:v=>dbgPause=v},
+  {label:'IDLE_BLINK',get:()=>idleBlink,set:v=>idleBlink=v},
+  {label:'AUTO_EMOTIONS',get:()=>!!autoEmoTimer,set:v=>{
+    if(autoEmoTimer){clearInterval(autoEmoTimer);autoEmoTimer=null;}
+    if(v)autoEmoTimer=setInterval(()=>{autoEmoIdx=(autoEmoIdx+1)%emoNames.length;selectEmotion(emoNames[autoEmoIdx]);},2300);
+  }}
+];
+const optEls=optDefs.map(o=>{
+  const d=el('div','dopt',dbgPanes.system);
+  d.onclick=()=>{o.set(!o.get());optRefresh();};
+  return d;
+});
+function optRefresh(){optDefs.forEach((o,i)=>optEls[i].textContent=`[${o.get()?'x':' '}] ${o.label}`);}
+optRefresh();
+const sysCard=el('div','dcard',dbgPanes.system);
+const sysStats=el('div','',sysCard);
+el('div','dsec',sysCard,'PERMISSIONS / HARDWARE');
+const permBox=el('div','',sysCard);
+const dbtns=el('div','dbtns',sysCard);
+const copyBtn=el('button','',dbtns,'COPY');
+const dlBtn=el('button','',dbtns,'DOWNLOAD');
+/* AI tab: provider + keys + params */
+el('div','dsec',dbgPanes.ai,'OVERRIDES SAVED TO TOMI_CONFIG');
+el('label','dlabel',dbgPanes.ai,'PROVIDER');
+const provGrid=el('div','dgrid2',dbgPanes.ai);
+const provBtns=Object.entries(PROVIDERS).map(([k,p])=>{
+  const b=el('button',k===S.provider?'sel':'',provGrid,p.name.toUpperCase());
+  b.onclick=()=>{
+    S.provider=k;save();
+    provBtns.forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    dKey.value=S.keys[k]||'';dModel.value=S.models[k];
+    refreshCfg();
+  };
+  return b;
+});
+el('label','dlabel',dbgPanes.ai,'BACKEND URL');
+const dBk=el('input','dinp',dbgPanes.ai);
+dBk.placeholder='http://localhost:3580';dBk.value=S.backendUrl;
+dBk.oninput=()=>{S.backendUrl=dBk.value.trim()||'http://localhost:3580';save();};
+el('label','dlabel',dbgPanes.ai,'API KEY');
+const dKey=el('input','dinp',dbgPanes.ai);
+dKey.type='password';dKey.placeholder='sk-…';dKey.value=S.keys[S.provider]||'';
+dKey.oninput=()=>{S.keys[S.provider]=dKey.value.trim();save();};
+el('label','dlabel',dbgPanes.ai,'MODEL ID');
+const dModel=el('input','dinp',dbgPanes.ai);
+dModel.value=S.models[S.provider];
+dModel.oninput=()=>{S.models[S.provider]=dModel.value.trim();save();};
+const g3=el('div','dgrid3',dbgPanes.ai);
+function dNum(parent,label,get,set,step){
+  const w=el('div','',parent);
+  el('label','dlabel',w,label);
+  const i=el('input','dinp',w);
+  i.type='number';i.step=step;i.value=get();
+  i.oninput=()=>{const v=parseFloat(i.value);if(!isNaN(v)){set(v);save();}};
+  return i;
+}
+dNum(g3,'TEMP',()=>S.temp,v=>S.temp=v,'0.1');
+dNum(g3,'TOP K',()=>S.topK,v=>S.topK=Math.round(v),'1');
+dNum(g3,'TOP P',()=>S.topP,v=>S.topP=v,'0.05');
+el('label','dlabel',dbgPanes.ai,'SYSTEM INSTRUCTION');
+const dSys=el('textarea','dinp',dbgPanes.ai);
+dSys.placeholder='(empty — default Tomi instruction with personality & profile)';
+dSys.value=S.sysOverride;
+dSys.oninput=()=>{S.sysOverride=dSys.value;save();};
+const aiKV=el('div','dcard',dbgPanes.ai);
+el('label','dlabel',dbgPanes.ai,'SIMULATE CUSTOM REPLY');
+const dSim=el('input','dinp',dbgPanes.ai);
+dSim.placeholder='type any text and press Enter…';
+dSim.onkeydown=e=>{
+  if(e.key==='Enter'&&dSim.value.trim()){
+    e.preventDefault();
+    showAnswer(dSim.value.trim(),curEmotion);
+  }
+};
+const dbtns2=el('div','dbtns',dbgPanes.ai);
+el('button','',dbtns2,'SIMULATE_TEXT').onclick=()=>{if(dSim.value.trim())showAnswer(dSim.value.trim(),curEmotion);};
+el('button','',dbtns2,'SIMULATE_REPLY').onclick=()=>{const ph=PHRASES[Math.random()*PHRASES.length|0];showAnswer(ph.t,ph.e);};
+el('button','',dbtns2,'CLEAR_HISTORY').onclick=()=>{chatHistory=[];lastRaw='';setStatus('History cleared',2000);};
+const rawPre=document.createElement('pre');rawPre.style.cssText='font-size:9px;color:#15803d;white-space:pre-wrap;word-break:break-all;max-height:80px;overflow:auto;border:1px solid rgba(34,197,94,.2);padding:6px;margin-top:8px';
+dbgPanes.ai.appendChild(rawPre);
+/* EMOTIONS tab */
+const emoGrid=el('div','dgrid2',dbgPanes.emotions);
+function renderDbgEmo(){
+  emoGrid.innerHTML='';
+  const f=dbgFilter.value.toLowerCase();
+  emoNames.filter(n=>n.toLowerCase().includes(f)).forEach(n=>{
+    const b=el('button',n===curEmotion?'sel':'',emoGrid,n);
+    b.onclick=()=>selectEmotion(n);
+  });
+}
+/* APPS & SCENES tabs */
+const DBG_GROUPS=[
+  ['WIDGETS',[['CLOCK DIGITAL','clockD'],['CLOCK ANALOG','clockA'],['WEATHER','weather'],['CALENDAR','calendar'],['BATTERY','battery'],['BATTERY VERTICAL','batteryV'],['EQUALIZER MIC','music']]],
+  ['APPS',[['PLAYER','player'],['TIMER','timer'],['POMODORO','pomodoro'],['STOPWATCH','stopwatch']]],
+  ['GAMES',[['SNAKE','snake'],['TIC TAC TOE','ttt']]]
+];
+const SCENES=[['FACE','face'],['TEXT DEMO','text'],['MATRIX RAIN','rain'],['STARFIELD','stars'],['HEARTBEAT','pulse'],['FIREPLACE','fire'],['SNOWFALL','snow']];
+const appList=el('div','dlist',dbgPanes.apps);
+const scnList=el('div','dlist',dbgPanes.scenes);
+function selectScene(v){
+  scene=v;
+  const n2=performance.now();
+  if(v==='text'){TW.i=0;TW.ch=0;TW.t=n2;TW.phase='type';selectEmotion(PHRASES[0].e);}
+  else if(v==='pomodoro'){pomReset(n2);selectEmotion('DETERMINED');}
+  else if(v==='stopwatch')SW.start=n2;
+  else if(v==='timer')tmrReset();
+  else if(v==='music')micInit();
+  else if(v==='ttt'){tttReset();selectEmotion('CURIOUS');}
+  renderDbgScreens();
+}
+function renderDbgScreens(){
+  const f=dbgFilter.value.toLowerCase();
+  const mkBtn=(box,l,v)=>{
+    const b=el('button',scene===v?'sel':'',box);
+    el('span','',b,l);
+    el('span','tag',b,scene===v?'<ACTIVE>':'LOAD');
+    b.onclick=()=>selectScene(v);
+  };
+  appList.innerHTML='';
+  DBG_GROUPS.forEach(([cap,items])=>{
+    const hits=items.filter(([l])=>l.toLowerCase().includes(f));
+    if(!hits.length)return;
+    el('div','dsec',appList,'> '+cap);
+    hits.forEach(([l,v])=>mkBtn(appList,l,v));
+  });
+  scnList.innerHTML='';
+  SCENES.filter(([l])=>l.toLowerCase().includes(f)).forEach(([l,v])=>mkBtn(scnList,l,v));
+}
+let transTmr=null,prevEmo='NEUTRAL';
+function selectEmotion(name){
+  if(TRANSIENT[name]&&curEmotion!==name){ // auto-revert states (yawn, cough, hit)
+    if(!TRANSIENT[curEmotion])prevEmo=curEmotion;
+    clearTimeout(transTmr);
+    transTmr=setTimeout(()=>{if(curEmotion===name)selectEmotion(prevEmo);},TRANSIENT[name]);
+  }
+  setEmotion(name);
+  renderDbgEmo();
+}
+renderDbgEmo();renderDbgScreens();
+/* stats */
+let batt='ERR';
+if(navigator.getBattery)navigator.getBattery().then(b=>{
+  const u=()=>{
+    batt=(b.level*100|0)+'%'+(b.charging?' [CHG]':'');
+    battLevel=b.level;battChg=b.charging;
+  };
+  u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);
+}).catch(()=>{});
+let perms={microphone:'…',camera:'…',notifications:'…',vibration:navigator.vibrate?'SUPPORTED':'UNSUPPORTED'};
+['microphone','camera','notifications'].forEach(async p=>{
+  try{const st=await navigator.permissions.query({name:p});perms[p]=st.state.toUpperCase();
+    st.onchange=()=>perms[p]=st.state.toUpperCase();}
+  catch(e){perms[p]='UNKNOWN';}
+});
+function stateCls(v){
+  const s=v.toLowerCase();
+  if(s==='granted'||s==='supported')return'st-ok';
+  if(s==='denied'||s==='unsupported')return'st-bad';
+  return'st-warn';
+}
+function fmtUptime(ms){
+  const s=ms/1000|0;
+  return String(s/3600|0).padStart(2,'0')+':'+String((s%3600)/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function sysRows(){
+  const mem=performance.memory;
+  return[
+    ['SYSTEM UPTIME',fmtUptime(performance.now()-startTime)],
+    ['RESOLUTION',innerWidth+' x '+innerHeight],
+    ['FPS',lastFps+(S.fpsCap?' / CAP '+S.fpsCap:'')],
+    ['FRAME',lastFps?(1000/lastFps).toFixed(1)+' MS':'—'],
+    ['GRID',gridOff?'OFF':cols+'×'+rows+' ('+cols*rows+' PX)'],
+    ['SCENE',scene.toUpperCase()],
+    ['EMOTION',curEmotion],
+    ['PARTICLES',String(parts.length)],
+    ['SPEECH',speaking?'ACTIVE':'IDLE'],
+    ['MIC',recOn?'LISTENING':'OFF'],
+    ['REQUEST',busy?'PENDING':'IDLE'],
+    ['THEME',S.theme],
+    ['GLOW',S.glowMode.toUpperCase()],
+    ['PIX COLOR',S.pixMode.toUpperCase()],
+    ['MORPH',S.morph+'x'],
+    ['BATTERY',batt],
+    ['PLATFORM',navigator.platform||'?'],
+    ['CORES',(navigator.hardwareConcurrency||'?')+' LOGICAL'],
+    ['PIXEL RATIO',devicePixelRatio+'x'],
+    ['MEMORY LIMIT',mem?Math.round(mem.jsHeapSizeLimit/1048576)+'MB':'N/A'],
+    ['MEM USED',mem?(mem.usedJSHeapSize/1048576).toFixed(1)+'MB':'N/A'],
+    ['NET',(navigator.connection&&navigator.connection.effectiveType)||(navigator.onLine?'ONLINE':'OFFLINE')],
+    ['SCREEN',screen.width+'×'+screen.height],
+    ['LANG',navigator.language],
+    ['STORAGE',((localStorage.getItem('tomi_settings_v1')||'').length)+' B'],
+    ['UA',navigator.userAgent.slice(0,52)+'…']
+  ];
+}
+function genReport(){
+  return['--- TOMI DIAGNOSTIC REPORT ---','TIMESTAMP: '+new Date().toISOString(),
+    ...sysRows().map(([k,v])=>k+': '+v),'',
+    '[PERMISSIONS / HARDWARE]',
+    ...Object.entries(perms).map(([k,v])=>k.toUpperCase()+': '+v),'',
+    '[AI CONFIG]','PROVIDER: '+PROVIDERS[S.provider].name,'MODEL: '+S.models[S.provider],
+    'TEMP: '+S.temp+' | TOP_K: '+S.topK+' | TOP_P: '+S.topP,
+    'PERSONA: '+S.persona.toUpperCase(),
+    'TTS: '+(PROVIDERS[S.provider].tts?(S.voiceOn?'ON':'OFF'):'UNSUPPORTED'),
+    '------------------------------'].join('\n');
+}
+copyBtn.onclick=()=>{navigator.clipboard.writeText(genReport());setStatus('Diagnostics copied',2500);};
+dlBtn.onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([genReport()],{type:'text/plain'}));
+  a.download='tomi_diag.txt';a.click();
+};
+setInterval(()=>{
+  if(!dbg.classList.contains('open')||dbgCollapsed)return;
+  sysStats.innerHTML='';
+  sysRows().forEach(([k,v])=>{
+    const r=el('div','drow',sysStats);
+    el('span','k',r,k);el('span','v',r,v);
+  });
+  permBox.innerHTML='';
+  Object.entries(perms).forEach(([k,v])=>{
+    const r=el('div','drow',permBox);r.style.border='none';r.style.padding='2px 0';
+    el('span','k',r,k.toUpperCase());
+    const vv=el('span','v '+stateCls(v),r,v);vv.style.fontWeight='700';
+  });
+  aiKV.innerHTML='';
+  const pv=PROVIDERS[S.provider];
+  [['PROVIDER',pv.name],['KEY',S.keys[S.provider]?'•••'+S.keys[S.provider].slice(-4):'NONE'],
+   ['PERSONA',S.persona.toUpperCase()],
+   ['TTS',pv.tts?(S.voiceOn?'ON · '+(S.voices[S.provider]||''):'OFF'):'UNSUPPORTED'],
+   ['HISTORY',chatHistory.length+' MSG']]
+  .forEach(([k,v])=>{
+    const r=el('div','drow',aiKV);
+    el('span','k',r,k);el('span','v',r,v);
+  });
+  rawPre.textContent=lastRaw||'> raw model output…';
+  if(document.activeElement!==dModel)dModel.value=S.models[S.provider];
+  if(document.activeElement!==dKey)dKey.value=S.keys[S.provider]||'';
+},500);
+
+/* ---------- init ---------- */
+if(!FONTS.some(f=>f.k===S.font))S.font='jetbrains';
+applyFont();
+pickPh();
+cfgBodyEl.dir=(S.lang==='ar')?'rtl':'ltr';
+setTheme(S.theme);
+sizeAll();
+let rszT=null;
+addEventListener('resize',()=>{clearTimeout(rszT);rszT=setTimeout(()=>{sizeAll();dbgClamp();},150);});
+dbgApply();
+selectEmotion('NEUTRAL');
+if(G){
+  G.from([btnDbg,btnCfg],{y:-14,autoAlpha:0,duration:.6,stagger:.08,ease:'power2.out',delay:.15});
+  G.from(chatForm,{y:16,autoAlpha:0,duration:.6,ease:'power2.out',delay:.25});
+}
+if(!S.onboarded){S.onboarded=true;save();setTimeout(obStart,1400);} // ask once; redo anytime via settings
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

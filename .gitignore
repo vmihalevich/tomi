@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.local
+.DS_Store
+# browser-automation scratch output. It was only ever ignored by this machine's global
+# gitignore, which does nothing for anyone else who clones the repo.
+.playwright-mcp/
+
+# Local working notes
+CLAUDE.md
+AGENTS.md
+PLAN*.md
+ROADMAP.md
+AUDIT-*.md
+VERIFY-*.md
+screenshots/

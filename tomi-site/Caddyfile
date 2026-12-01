@@ -1,0 +1,178 @@
+# Internal Caddy for tomi-web. One container, three things behind one port:
+#
+#   /                the marketing landing — twelve languages, /{lang}/, /download/…
+#   /app/            the canvas PWA (was at "/" until the site moved)
+#   /api/*           the backend, tomi-backend:3580
+#   /sw.js           the kill switch for the service worker the old deployment
+#                    registered at scope "/" — see legacy/sw.js, and read it before
+#                    touching anything about that URL
+#
+# TLS, the domain and the access log belong to the shared edge in ../../../_infra;
+# this file only knows plain HTTP on :80 inside the compose network.
+:80 {
+	# Not /api/*: a compressor holds SSE chunks until it has a block to emit, which
+	# undoes the streamed reply. API bodies are small JSON anyway.
+	@compressible not path /api/*
+	encode @compressible zstd gzip
+
+	# ── The backend ───────────────────────────────────────────────────────────
+	# Two routes to the same upstream, and the difference between them is not an
+	# oversight. Every `handle`/`handle_path` block in this file belongs to one
+	# mutually-exclusive group, and Caddy orders that group by how specific the
+	# path matcher is — longest first — not by the order they are written. So the
+	# exact `/api/notify` is tried before `/api/*` no matter where either sits in
+	# the file, and the catch-all at the bottom is always tried last. (Checked
+	# against `caddy adapt`, not assumed.)
+	#
+	# The signup form on /download/ posts to /api/notify and means exactly that
+	# path — it is a page talking to the API, not the app talking to it — so this
+	# route must NOT strip anything: the backend mounts its routers at /api/… .
+	handle /api/notify {
+		reverse_proxy tomi-backend:3580
+	}
+
+	# The prod app uses backend base "/api" (tomi-app/src/settings/store.ts) AND its
+	# request paths already start with "/api/…", so the browser hits /api/api/… .
+	# handle_path strips ONE "/api" prefix, leaving /api/… — exactly what the
+	# backend serves (same as dev against http://localhost:3580/api/…).
+	handle_path /api/* {
+		reverse_proxy tomi-backend:3580
+	}
+
+	# ── Headers on every response ─────────────────────────────────────────────
+	# HSTS is deliberately absent: TLS terminates at the shared edge, and a policy
+	# for the whole domain belongs where the domain is terminated. Setting it here
+	# too would emit a duplicate header on every response.
+	#
+	# X-Frame-Options is deliberately absent as well. The labs gallery frames this
+	# site, and frame-ancestors below says so precisely; XFO cannot express a list
+	# of origins and would silently override the part of the CSP that can.
+	#
+	# Only the three fields that are the same everywhere live here. Cache-Control,
+	# Content-Security-Policy and Permissions-Policy differ between the landing and
+	# the app, and they are set inside the `handle` blocks further down — which is
+	# also the only place they CAN be set: Caddy applies a matcher-less `header`
+	# here AFTER the ones set in the subroutes below, so a value written in this
+	# block wins over every value written under it. (Measured, in nomark: a global
+	# `Cache-Control "no-cache"` here overwrote every `header @matcher` below it.)
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	root * /srv
+
+	# ── Cache classes ─────────────────────────────────────────────────────────
+	# Declared at site level because named matchers belong to the site block; each
+	# pair is used inside exactly one `handle` below. Every pair is two exact
+	# complements, so precisely one applies to any request and the result does not
+	# depend on the order Caddy chose.
+
+	# The landing's own assets are copied into dist/assets/ under the names they
+	# have in the source tree — they are NOT content-hashed, so nothing here may
+	# be pinned forever. Fonts, images and the demo videos keep their names across
+	# deploys: long, but not forever, so a replacement still lands within a month.
+	@site_static path *.png *.jpg *.jpeg *.gif *.webp *.avif *.svg *.ico *.woff *.woff2 *.ttf *.mp4 *.webm
+	# Everything else the landing serves is a document that MUST be revalidated:
+	# the pages, the stylesheet (unhashed name, so a deploy would otherwise never
+	# reach anyone already holding it), the webmanifest, robots.txt, sitemap.xml —
+	# and /sw.js, where "revalidate" is the whole mechanism. A browser that still
+	# holds the old service worker re-fetches that URL to check for an update; let
+	# an HTTP cache answer that check with the old bytes and the visitor is never
+	# offered the replacement.
+	@site_doc not path *.png *.jpg *.jpeg *.gif *.webp *.avif *.svg *.ico *.woff *.woff2 *.ttf *.mp4 *.webm
+
+	# Inside the app subtree, /app/assets/* is handled separately below, so these
+	# two split what is left: the icons, and the documents (index.html, sw.js,
+	# registerSW.js, manifest.webmanifest, workbox-*.js and the source maps).
+	@app_static path /app/icons/*
+	@app_doc not path /app/icons/*
+
+	# ── The app ───────────────────────────────────────────────────────────────
+	# Without this, every relative URL in the app resolves one level up: a bare
+	# /app is a document at the site root as far as the browser is concerned.
+	# 308 rather than 301 so a POST would keep its method — nothing posts here
+	# today, but a permanent redirect outlives the reason it was written.
+	redir /app /app/ 308
+
+	# Vite content-hashes every name under /app/assets — the engine bundle, the
+	# fourteen lazy dictionaries, the fonts, the maps — so those URLs can never
+	# mean anything else: pin them for a year and never revalidate.
+	#
+	# Staying OUT of the SPA fallback below is the other reason this block exists.
+	# A missing asset has to answer 404, not 200-with-HTML, or a half-copied deploy
+	# shows up as a syntax error in the console while the real fault (a file that
+	# is not there) stays invisible.
+	handle /app/assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle /app/* {
+		header @app_static Cache-Control "public, max-age=2592000"
+		header @app_doc Cache-Control "no-cache"
+
+		# The app talks to its own origin and nowhere else. Direct provider calls
+		# exist in the client (src/ai/direct.ts) but refuse to run anywhere but
+		# localhost, so connect-src 'self' costs the deployed build nothing and
+		# makes that refusal enforceable from outside the code.
+		#
+		#  style-src 'unsafe-inline' — gsap animates by writing inline style
+		#    attributes, which style-src-attr blocks otherwise. Scripts get no
+		#    such exemption: script-src stays 'self'.
+		#  media-src blob: — a spoken reply (audio/tts.ts) and the local media
+		#    player (scenes/apps.ts) exist only as object URLs in the page.
+		#  worker-src 'self' — registerSW.js registers /app/sw.js, and a service
+		#    worker script is fetched under the registering document's policy.
+		header @app_doc Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self' https://nextwell.top https://lab.nextwell.top https://labs.nextwell.top https://localhost https://lab.localhost https://labs.localhost; base-uri 'none'; form-action 'self'; object-src 'none'"
+
+		# The app really does ask for these two: the microphone for voice input
+		# (audio/capture.ts, and the music widget's level meter), geolocation for
+		# the weather widget (scenes/widgets.ts), which then asks the backend
+		# rather than a weather service directly. Everything else is denied.
+		# clipboard-write is deliberately unlisted — the debug console copies its
+		# report, and its default allowlist is already `self`.
+		header @app_doc Permissions-Policy "accelerometer=(), camera=(), geolocation=(self), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=()"
+
+		try_files {path} /app/index.html
+		file_server
+	}
+
+	# ── The landing ───────────────────────────────────────────────────────────
+	# A tree of real directories with real index.html files: /, /ru/, /download/,
+	# /ru/download/ios/ and so on. `file_server` resolves the directory index
+	# itself, and answers /download (no trailing slash) with a 308 to /download/,
+	# which is the canonical form the pages link to — so the slash-less form is a
+	# redirect rather than a second URL serving the same page.
+	#
+	# There is deliberately NO `try_files {path} /index.html` here. Scoped to
+	# nothing, that line turns every typo under /download/… into a silent 200
+	# carrying the English landing — and, before this rewrite, into a silent copy
+	# of the canvas app. A page that does not exist must say so.
+	handle {
+		header @site_static Cache-Control "public, max-age=2592000"
+		header @site_doc Cache-Control "no-cache"
+
+		# No inline scripts and no inline styles from a CDN — everything the
+		# landing loads is a file next to it. If a page here ever needs script,
+		# it goes in a file under /assets: this header is what will refuse an
+		# inline one, and the fix is the external file, not a relaxed policy.
+		header @site_doc Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self' https://nextwell.top https://lab.nextwell.top https://labs.nextwell.top https://localhost https://lab.localhost https://labs.localhost; base-uri 'none'; form-action 'self'; object-src 'none'"
+
+		# A page about a product that listens asks for no device itself.
+		header @site_doc Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+
+		file_server
+	}
+
+	# A missing asset must never be cached. The block above pins /app/assets/* for
+	# a year, and Caddy applies a header to the response map before the handler
+	# runs — so without this, a 404 from a half-copied deploy would sit in the
+	# visitor's browser for a year and stay broken after the deploy was fixed.
+	handle_errors {
+		header Cache-Control "no-store"
+		header Content-Type "text/plain; charset=utf-8"
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

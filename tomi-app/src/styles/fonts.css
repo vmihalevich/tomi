@@ -1,0 +1,98 @@
+/* Self-hosted, bundled, no CDN. The chrome is Rubik (display, controls) over Golos Text
+   (running text), with Pixelify Sans for readouts (Latin and Cyrillic). Rubik is also the
+   default reply font; every face below stays selectable for replies, and a woff2 is only
+   fetched once something on screen uses it. */
+@import '@fontsource/rubik/cyrillic-400.css';
+@import '@fontsource/rubik/cyrillic-500.css';
+@import '@fontsource/rubik/cyrillic-600.css';
+@import '@fontsource/rubik/cyrillic-700.css';
+@import '@fontsource/rubik/latin-400.css';
+@import '@fontsource/rubik/latin-500.css';
+@import '@fontsource/rubik/latin-600.css';
+@import '@fontsource/rubik/latin-700.css';
+@import '@fontsource/rubik/latin-ext-400.css';
+@import '@fontsource/rubik/latin-ext-500.css';
+@import '@fontsource/rubik/latin-ext-600.css';
+@import '@fontsource/rubik/latin-ext-700.css';
+
+@import '@fontsource/golos-text/cyrillic-400.css';
+@import '@fontsource/golos-text/cyrillic-500.css';
+@import '@fontsource/golos-text/cyrillic-600.css';
+@import '@fontsource/golos-text/cyrillic-700.css';
+@import '@fontsource/golos-text/latin-400.css';
+@import '@fontsource/golos-text/latin-500.css';
+@import '@fontsource/golos-text/latin-600.css';
+@import '@fontsource/golos-text/latin-700.css';
+@import '@fontsource/golos-text/latin-ext-400.css';
+@import '@fontsource/golos-text/latin-ext-500.css';
+@import '@fontsource/golos-text/latin-ext-600.css';
+@import '@fontsource/golos-text/latin-ext-700.css';
+
+@import '@fontsource/pixelify-sans/latin-500.css';
+@import '@fontsource/pixelify-sans/latin-600.css';
+@import '@fontsource/pixelify-sans/latin-ext-600.css';
+@import '@fontsource/pixelify-sans/cyrillic-600.css';
+
+@import '@fontsource/onest/cyrillic-400.css';
+@import '@fontsource/onest/cyrillic-500.css';
+@import '@fontsource/onest/cyrillic-600.css';
+@import '@fontsource/onest/cyrillic-700.css';
+@import '@fontsource/onest/latin-400.css';
+@import '@fontsource/onest/latin-500.css';
+@import '@fontsource/onest/latin-600.css';
+@import '@fontsource/onest/latin-700.css';
+@import '@fontsource/onest/latin-ext-400.css';
+@import '@fontsource/onest/latin-ext-500.css';
+@import '@fontsource/onest/latin-ext-600.css';
+@import '@fontsource/onest/latin-ext-700.css';
+
+@import '@fontsource/jetbrains-mono/cyrillic-400.css';
+@import '@fontsource/jetbrains-mono/cyrillic-500.css';
+@import '@fontsource/jetbrains-mono/cyrillic-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+
+@import '@fontsource/ibm-plex-mono/cyrillic-400.css';
+@import '@fontsource/ibm-plex-mono/cyrillic-500.css';
+@import '@fontsource/ibm-plex-mono/cyrillic-700.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-700.css';
+
+@import '@fontsource/fira-code/cyrillic-400.css';
+@import '@fontsource/fira-code/cyrillic-500.css';
+@import '@fontsource/fira-code/cyrillic-700.css';
+@import '@fontsource/fira-code/latin-400.css';
+@import '@fontsource/fira-code/latin-500.css';
+@import '@fontsource/fira-code/latin-700.css';
+
+@import '@fontsource/roboto-mono/cyrillic-400.css';
+@import '@fontsource/roboto-mono/cyrillic-500.css';
+@import '@fontsource/roboto-mono/cyrillic-700.css';
+@import '@fontsource/roboto-mono/latin-400.css';
+@import '@fontsource/roboto-mono/latin-500.css';
+@import '@fontsource/roboto-mono/latin-700.css';
+
+@import '@fontsource/source-code-pro/cyrillic-400.css';
+@import '@fontsource/source-code-pro/cyrillic-500.css';
+@import '@fontsource/source-code-pro/cyrillic-700.css';
+@import '@fontsource/source-code-pro/latin-400.css';
+@import '@fontsource/source-code-pro/latin-500.css';
+@import '@fontsource/source-code-pro/latin-700.css';
+
+@import '@fontsource/ubuntu-mono/cyrillic-400.css';
+@import '@fontsource/ubuntu-mono/cyrillic-700.css';
+@import '@fontsource/ubuntu-mono/latin-400.css';
+@import '@fontsource/ubuntu-mono/latin-700.css';
+
+@import '@fontsource/pt-mono/cyrillic-400.css';
+@import '@fontsource/pt-mono/latin-400.css';
+
+@import '@fontsource/anonymous-pro/latin-400.css';
+@import '@fontsource/anonymous-pro/latin-700.css';
+
+@import '@fontsource/press-start-2p/cyrillic-400.css';
+@import '@fontsource/press-start-2p/latin-400.css';
+
+@import '@fontsource/vt323/latin-400.css';

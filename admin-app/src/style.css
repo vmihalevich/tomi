@@ -1,0 +1,370 @@
+/**
+ * A thin layer on top of CoreUI: the chart palette, the marks CoreUI has no component for
+ * (KPI tiles, heat grids, share bars) and the density a money dashboard needs.
+ * Everything colour-related is declared twice, once per colour mode, and read from here by
+ * charts.ts — so the two themes cannot drift apart.
+ */
+
+:root {
+  --ad-c1: #3b82f6;
+  --ad-c2: #10b981;
+  --ad-c3: #f59e0b;
+  --ad-c4: #8b5cf6;
+  --ad-c5: #ec4899;
+  --ad-c6: #64748b;
+  --ad-ok: #16a34a;
+  --ad-warn: #d97706;
+  --ad-bad: #dc2626;
+  --ad-chart-tick: #6b7280;
+  --ad-chart-grid: rgba(0, 0, 0, 0.08);
+  /* an rgb triple, so the heat grids can vary only the alpha */
+  --ad-heat: 59, 130, 246;
+  --ad-track: rgba(0, 0, 0, 0.07);
+}
+
+[data-coreui-theme='dark'] {
+  --ad-c1: #60a5fa;
+  --ad-c2: #34d399;
+  --ad-c3: #fbbf24;
+  --ad-c4: #a78bfa;
+  --ad-c5: #f472b6;
+  --ad-c6: #94a3b8;
+  --ad-ok: #4ade80;
+  --ad-warn: #fbbf24;
+  --ad-bad: #f87171;
+  --ad-chart-tick: #98a2b3;
+  --ad-chart-grid: rgba(255, 255, 255, 0.1);
+  --ad-heat: 96, 165, 250;
+  --ad-track: rgba(255, 255, 255, 0.1);
+}
+
+body {
+  font-size: 0.875rem;
+}
+
+/* the fixed sidebar is out of flow, so the page has to make room for it itself */
+.wrapper {
+  padding-inline-start: var(--cui-sidebar-occupy-start, 0);
+  transition: padding 0.15s;
+}
+
+.sidebar {
+  --cui-sidebar-bg: var(--cui-tertiary-bg);
+  --cui-sidebar-nav-link-active-bg: rgba(var(--ad-heat), 0.14);
+  border-inline-end: 1px solid var(--cui-border-color);
+}
+.sidebar-brand {
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 0.8rem;
+}
+.sidebar-nav .nav-link.active {
+  color: var(--cui-body-color);
+  font-weight: 600;
+}
+.sidebar-nav .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, 0.45);
+  display: none;
+}
+.sidebar-backdrop.show {
+  display: block;
+}
+@media (min-width: 992px) {
+  .sidebar-backdrop.show {
+    display: none;
+  }
+}
+
+.header-bar {
+  min-height: 4rem;
+}
+.header {
+  background: var(--cui-body-bg);
+}
+
+.ic {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+
+/* the two date fields are the widest thing in the header — they wrap before the page does */
+.range-picker {
+  flex-shrink: 0;
+}
+.range-picker input[type='date'] {
+  max-width: 8.5rem;
+}
+@media (max-width: 575.98px) {
+  .range-picker {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* ---- cards ---- */
+.card {
+  border-color: var(--cui-border-color);
+}
+.card-header {
+  background: transparent;
+  border-bottom-color: var(--cui-border-color);
+}
+.card-title-text {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cui-secondary-color);
+}
+
+.kpi-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cui-secondary-color);
+}
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+.kpi-value small {
+  font-size: 0.9rem;
+  color: var(--cui-secondary-color);
+}
+.kpi-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  min-height: 1.1rem;
+}
+.kpi-sub {
+  font-size: 0.72rem;
+  color: var(--cui-secondary-color);
+}
+
+.delta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.delta-up {
+  color: var(--ad-ok);
+  background: rgba(22, 163, 74, 0.12);
+}
+.delta-down {
+  color: var(--ad-bad);
+  background: rgba(220, 38, 38, 0.12);
+}
+.delta-flat {
+  color: var(--cui-secondary-color);
+  background: var(--ad-track);
+}
+
+/* ---- tables ---- */
+.table {
+  --cui-table-cell-padding-y: 0.45rem;
+  margin-bottom: 0;
+  font-size: 0.82rem;
+}
+.table > thead th {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cui-secondary-color);
+  white-space: nowrap;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+td.num,
+input.num {
+  text-align: end;
+}
+/* inside a scrolling table the browser will happily squeeze a control down to its arrow */
+.table input.form-control-sm {
+  min-width: 5.5rem;
+}
+.table select.form-select-sm {
+  min-width: 8rem;
+}
+code {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--cui-border-color-translucent);
+  font-size: 0.82rem;
+}
+.stat:last-child {
+  border-bottom: 0;
+}
+.stat span {
+  color: var(--cui-secondary-color);
+}
+.stat b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- charts and hand-drawn marks ---- */
+.chart-box {
+  position: relative;
+  width: 100%;
+}
+
+.share {
+  display: inline-block;
+  width: 60%;
+  min-width: 3rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ad-track);
+  vertical-align: middle;
+}
+.share i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: rgb(var(--ad-heat));
+}
+
+.hm {
+  display: grid;
+  grid-template-columns: 2.4rem repeat(24, 1fr);
+  gap: 2px;
+}
+.hm .cell {
+  display: block;
+  aspect-ratio: 1 / 0.8;
+  border-radius: 1px;
+}
+.hm .cell:hover {
+  outline: 1px solid var(--cui-body-color);
+}
+.hm .hl,
+.hm .dl {
+  font-size: 0.6rem;
+  color: var(--cui-secondary-color);
+  align-self: center;
+}
+.hm .dl {
+  padding-inline-end: 0.35rem;
+  text-align: end;
+}
+
+.ret-table td.ret {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  border-radius: 2px;
+}
+.ret-table td.ret-empty {
+  background: var(--ad-track);
+  opacity: 0.35;
+}
+
+.funnel-step + .funnel-step {
+  margin-top: 0.75rem;
+}
+.funnel-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--ad-track);
+  margin-top: 0.25rem;
+  overflow: hidden;
+}
+.funnel-track i {
+  display: block;
+  height: 100%;
+  background: rgb(var(--ad-heat));
+}
+
+/* ---- drawer ---- */
+.drow > .drawer {
+  background: var(--cui-tertiary-bg);
+}
+.drawer-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cui-secondary-color);
+}
+
+/* ---- overlays ---- */
+.tip {
+  position: fixed;
+  z-index: 1080;
+  display: none;
+  pointer-events: none;
+  max-width: 320px;
+  border-radius: 0.25rem;
+  background: var(--cui-body-color);
+  color: var(--cui-body-bg);
+  font-size: 0.72rem;
+  padding: 0.3rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#toasts {
+  position: fixed;
+  z-index: 1090;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(28rem, calc(100vw - 2rem));
+}
+.toast-line {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.35rem;
+  color: #fff;
+  font-size: 0.82rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.toast-danger {
+  background: var(--ad-bad);
+}
+.toast-success {
+  background: var(--ad-ok);
+}
+.toast-line .btn-close {
+  margin-inline-start: auto;
+  flex: none;
+}
+
+/* ---- login ---- */
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--cui-tertiary-bg);
+}
+.login-card {
+  width: min(24rem, 100%);
+}

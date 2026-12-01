@@ -1,0 +1,112 @@
+/* corner keys, LCD chip, status line, input dock, voice dot */
+
+/* the soft keycap every chrome button is built from; press is the only motion it has */
+.corner,#qbar button,#chatForm button,#cfgHead .ibtn{background:var(--surface-2);box-shadow:var(--kc);color:var(--ink);border:none;cursor:pointer;transition:transform .35s var(--spring),background-color .2s var(--ease),color .2s var(--ease)}
+.corner:hover,#qbar button:hover,#chatForm button:hover,#cfgHead .ibtn:hover{background:var(--surface-3)}
+.corner:active,#qbar button:active,#chatForm button:active,#cfgHead .ibtn:active{transform:translateY(1px) scale(.97);transition-duration:.07s}
+
+.corner{position:fixed;top:max(var(--bz) + 12px,var(--sat) + 4px);width:44px;height:44px;border-radius:50%;z-index:20;display:flex;align-items:center;justify-content:center;font:600 14px/1 var(--font-display)}
+#btnDbg{display:none}
+#btnDbg.rev{display:flex}
+#btnDbg{left:max(var(--bz) + 14px,var(--sal) + 4px);color:#7ee2a0;font-family:"JetBrains Mono",ui-monospace,monospace}
+#btnCfg{right:max(var(--bz) + 14px,var(--sar) + 4px);translate:var(--kx,0px) 0}
+/* --kx lives on the root so both right-hand keys ride along a side sheet together */
+#btnVoice{right:calc(max(var(--bz) + 14px,var(--sar) + 4px) + 54px);translate:var(--kx,0px) 0}
+#btnCfg svg,#btnVoice svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* lit while the sheet is open — the key the sheet came out of */
+#btnCfg.on,#btnVoice.on{background:var(--butter);color:var(--on-light);box-shadow:var(--kc-lit)}
+#btnCfg.on:hover,#btnVoice.on:hover{background:var(--butter-2)}
+
+/* the readout of the face on screen; the LED takes the theme colour. It may grow up to 10px
+   short of the headphones key, following that key when a side sheet slides it left (--kx) */
+#lcd{position:fixed;top:max(var(--bz) + 17px,var(--sat) + 9px);left:max(var(--bz) + 14px,var(--sal) + 4px);z-index:20;display:flex;align-items:center;gap:9px;height:34px;max-width:min(240px,calc(100vw - 2 * var(--bz) - 136px - var(--sal) - var(--sar) + var(--kx,0px)));padding:0 13px;border-radius:var(--r-s);background:var(--well);box-shadow:var(--recess);font:600 13px/1 var(--font-pix);letter-spacing:.1em;color:var(--ink-2);pointer-events:none;white-space:nowrap}
+#lcd i{flex:none;width:8px;height:8px;border-radius:2.5px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+#lcd span{overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+/* energy, company, fun: three pips that drain like a toy's battery; a low one breathes */
+#lcdNeeds{flex:none;display:flex;align-items:flex-end;gap:2px;height:12px}
+#lcdNeeds:empty,#lcdNeeds[hidden]{display:none}
+#lcdNeeds s{position:relative;width:3px;height:12px;border-radius:1.5px;overflow:hidden;background:color-mix(in oklab,var(--ink-2) 22%,transparent)}
+#lcdNeeds s::after{content:'';position:absolute;inset:0;background:var(--acc);transform-origin:50% 100%;transform:scaleY(var(--lv,1));transition:transform .8s var(--ease)}
+#lcdNeeds s.low::after{opacity:.6;animation:needLow 2.8s ease-in-out infinite}
+@keyframes needLow{50%{opacity:.25}}
+/* tracking breaks Arabic joining and Devanagari clusters, and CJK needs none */
+:lang(ar) #lcd,:lang(hi) #lcd,:lang(ja) #lcd,:lang(ko) #lcd,:lang(zh) #lcd{letter-spacing:0}
+#btnDbg.rev ~ #lcd{left:calc(max(var(--bz) + 14px,var(--sal) + 4px) + 54px);max-width:min(240px,calc(100vw - 2 * var(--bz) - 190px - var(--sal) - var(--sar) + var(--kx,0px)))}
+/* only an on-screen keyboard leaves a phone this short: the input row needs the whole height */
+@media (max-height:260px){#lcd,.corner{visibility:hidden}}
+
+/* --dock-h is measured in ui/index.ts: a two-row quick bar used to cover the hint */
+/* a pill rather than bare text: a long reply on the canvas runs right down to this line */
+#status{position:fixed;left:calc(var(--bz) + 16px + var(--sal));right:calc(var(--bz) + 16px + var(--sar));bottom:calc(var(--dock-h,104px) + var(--dock-b) + 12px);width:fit-content;max-width:560px;margin-inline:auto;padding:6px 14px;border-radius:var(--r-m);background:color-mix(in oklab,var(--well) 90%,transparent);box-shadow:var(--recess);text-align:center;font-size:14px;line-height:1.4;color:var(--ink-2);z-index:20;pointer-events:none}
+#status:empty{display:none}
+
+/* the viewport is viewport-fit=cover, so on a home-indicator iPhone the bottom 34px belong
+   to the system gesture bar — without the inset the input row is drawn underneath it */
+:root{--dock-b:max(var(--bz) + 18px,var(--sab) + 8px)}
+#dock{position:fixed;left:calc(var(--bz) + 16px + var(--sal));right:calc(var(--bz) + 16px + var(--sar));bottom:var(--dock-b);max-width:760px;margin:0 auto;z-index:20}
+
+/* quick replies: a row of keycaps above the field */
+#qbar{display:flex;flex-wrap:wrap;justify-content:center;justify-content:safe center;gap:10px;max-height:0;overflow:hidden;opacity:0;margin-bottom:0;transition:max-height .3s var(--ease),opacity .22s var(--ease),margin-bottom .3s var(--ease)}
+#qbar.on{max-height:180px;opacity:1;margin-bottom:12px;padding:2px 2px 8px}
+#qbar.on.dim:not(.cmdlist):not(:hover):not(:focus-within){opacity:.5}
+#qbar button{min-width:0;max-width:100%;min-height:44px;border-radius:var(--r-m);font:500 15px/1.25 var(--font-ui);padding:11px 16px;overflow-wrap:anywhere}
+/* --i is the button's index, set in ui/quickbar.ts */
+#qbar.on:not(.cmdlist) button{animation:qIn .5s var(--spring) backwards;animation-delay:calc(var(--i,0) * 45ms + 60ms)}
+@keyframes qIn{from{opacity:0;transform:translateY(8px)}}
+
+/* slash-command list mode: one card, one row per command, scroll after 150px */
+#qbar.cmdlist{display:block;background:var(--surface);border-radius:var(--r-l);box-shadow:var(--card),var(--shadow)}
+#qbar.cmdlist.on{max-height:150px;overflow-y:auto;padding:4px}
+#qbar.cmdlist button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;background:none;box-shadow:none;border-radius:var(--r-s);padding:9px 10px;text-align:left}
+#qbar.cmdlist button .c{color:var(--acc-ink);font-weight:500;flex:none;min-width:96px}
+#qbar.cmdlist button .d{color:var(--ink-2);font-weight:400;flex:1;font-size:13px}
+#qbar.cmdlist button:hover{background:var(--surface-2)}
+/* a short landscape phone: the keys sit in the reply column under the text, placed by
+   core/layout.ts through ui/quickbar.ts placeKeys(); one row that scrolls, never two */
+#qbar.col:not(.cmdlist){position:fixed;z-index:21;margin:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+#qbar.col:not(.cmdlist)::-webkit-scrollbar{display:none}
+#qbar.col:not(.cmdlist) button{flex:none}
+
+/* the input well: recessed into the device, keys sit inside it */
+#chatForm{position:relative;display:flex;align-items:center;gap:8px;min-height:62px;background:var(--well);border-radius:24px;padding:9px 9px 9px 8px;box-shadow:var(--recess);transition:box-shadow .2s var(--ease)}
+#chatForm:focus-within{box-shadow:var(--recess),0 0 0 2px var(--acc-line)}
+/* 16px is the iOS Safari threshold: a smaller field zooms the page on focus, and the page
+   is not user-scalable back out, so the user is left stuck at that zoom level */
+#chatInput{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--ink);font:400 17px/1.3 var(--chatFont,var(--font-ui));padding:10px 6px 10px 14px}
+#chatInput::placeholder{color:var(--ink-3)}
+#dock[dir=rtl] #chatInput{padding:10px 14px 10px 6px}
+#chatForm button{border-radius:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:0}
+#micBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#micBtn .rec{display:none;width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 5px color-mix(in oklab,var(--danger) 22%,transparent)}
+#chatForm.listening #micBtn svg{display:none}
+#chatForm.listening #micBtn .rec{display:block;animation:pulse 1.2s ease-in-out infinite}
+/* the one primary key on the screen; an empty submit is a no-op in ui/chat.ts */
+#chatForm #sendBtn{background:var(--butter);color:var(--on-light);box-shadow:var(--kc-lit)}
+#chatForm #sendBtn:hover{background:var(--butter-2)}
+#chatForm.has-text #sendBtn{animation:sendIn .45s var(--spring)}
+#sendBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#sendBtn:disabled{opacity:.35;cursor:default}
+@keyframes sendIn{from{transform:scale(.85)}}
+@keyframes pulse{50%{opacity:.45}}
+#voiceDot{position:fixed;left:50%;bottom:calc(var(--dock-b) + 8px);width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc);z-index:20;display:none;animation:pulse 1.4s ease-in-out infinite;box-shadow:0 0 0 6px var(--acc-soft)}
+#voiceDot.on{display:block}
+
+@media (max-width:640px){
+  :root{--dock-b:max(var(--bz) + 10px,var(--sab) + 6px)}
+  #dock{left:calc(var(--bz) + 10px + var(--sal));right:calc(var(--bz) + 10px + var(--sar))}
+  /* one scrolling row instead of a wall of keys over the face */
+  #qbar:not(.cmdlist){flex-wrap:nowrap;justify-content:flex-start;justify-content:safe center;overflow-x:auto;margin-inline:-10px;padding-inline:10px;scrollbar-width:none}
+  #qbar:not(.cmdlist)::-webkit-scrollbar{display:none}
+  #qbar:not(.cmdlist) button{flex:none;max-width:80vw}
+  #chatForm{min-height:58px}
+}
+
+/* Intro entrance for the corner keys and the input dock — CSS rather than GSAP, which
+   keeps GSAP off the critical path. A @keyframes block with no `to` ends at the element's
+   own computed style (gsap.from() semantics). `backwards` holds the start state through the
+   delay; reduceMotion() omits the class. */
+@keyframes introDrop{from{transform:translateY(-10px);opacity:0}}
+@keyframes introRise{from{transform:translateY(12px);opacity:0}}
+.introDrop{animation:introDrop .6s var(--spring) .15s backwards}
+.introDrop.stg{animation-delay:.22s}
+.introRise{animation:introRise .6s var(--spring) .25s backwards}

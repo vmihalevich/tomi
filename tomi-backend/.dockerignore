@@ -1,0 +1,14 @@
+# The Dockerfile copies selectively (src, tsconfig, migrations), so this is about
+# keeping the context small and never shipping .env to the daemon.
+# Do NOT ignore migrations/ — the build stage copies it for `npm run migrate`.
+node_modules
+dist
+.git
+.DS_Store
+.idea
+.vscode
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

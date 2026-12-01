@@ -1,0 +1,40 @@
+# Build context = apps/tomi, the PARENT of this folder (see ../compose.stack.yaml).
+#
+# The name matters: with a context of `.` and a Dockerfile at tomi-site/Dockerfile,
+# BuildKit reads `tomi-site/Dockerfile.dockerignore` — NOT `tomi-site/.dockerignore`.
+# A file under the other name is silently ignored and the whole folder is sent to
+# the daemon.
+#
+# ALLOWLIST, NOT BLOCKLIST. This context holds tomi-backend/.env (JWT secret and
+# every provider API key), the database deploy scripts, a .git with the full
+# history and a few hundred kilobytes of planning notes. None of it has any
+# business in an image that serves static files, and a blocklist protects only
+# what someone remembered to name.
+*
+
+# --- the two trees this image is built from -----------------------------------
+!tomi-app
+!tomi-site
+
+# --- and what must never travel, even from inside them ------------------------
+# Host-built output and host-installed modules: the image builds its own, and a
+# stale host build shipping instead of the real one is a class of bug nobody
+# enjoys. This is also what keeps `COPY tomi-app/ ./` from overwriting the
+# node_modules that `npm ci` just built for the image.
+tomi-app/node_modules
+tomi-app/dist
+tomi-app/dev-dist
+tomi-site/dist
+tomi-site/node_modules
+# the capture tool records the running app; the image only needs what it wrote
+tomi-site/scripts
+
+# Belt and braces. Nothing above re-includes these, but the cost of saying so is
+# a few lines and the cost of being wrong is a key baked into a registry layer.
+# No `!**/.env.example` exception: neither tree the image builds from has one, and
+# nothing env-shaped has any business in a container that serves static files.
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store
+**/*.tsbuildinfo

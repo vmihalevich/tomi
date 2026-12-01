@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- resizes-content: Chrome on Android shrinks the layout to the space above the keyboard, so
+     the input dock rides up with it instead of being panned out of view (iOS ignores the key) -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<!-- there is no light theme: the device frame is dark at every system setting, so both
+     entries carry its colour (`--plastic` in styles/base.css) rather than a light chrome -->
+<meta name="theme-color" content="#211d26" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#211d26" media="(prefers-color-scheme: dark)">
+<title>Tomi — Pixel Companion</title>
+
+<!-- The marketing identity of https://tomi.nextwell.top/ — description, canonical, og,
+     twitter — belongs to the landing page (../tomi-site), not to this canvas. Two
+     documents describing the same product to a crawler is one document too many, so
+     what is left here is only what the app itself needs to run and be installed. -->
+<link rel="canonical" href="https://tomi.nextwell.top/app/">
+<!-- The landing is the page that should rank. Without this the app competes with it for
+     the product's own queries and usually wins, because it is what people link to. -->
+<meta name="robots" content="noindex">
+
+<link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.png">
+</head>
+<body>
+<canvas id="cvGrid" aria-hidden="true"></canvas>
+<!-- the matte device frame: drawn over the canvas edge, so the canvas keeps its full size -->
+<div id="bezel" aria-hidden="true"></div>
+<button class="corner" id="btnDbg" type="button">&gt;_</button>
+<div id="lcd" aria-hidden="true"><i></i><span id="lcdTxt"></span><b id="lcdNeeds"><s></s><s></s><s></s></b></div>
+<button class="corner" id="btnVoice" type="button" aria-pressed="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H6a2 2 0 0 1-2-2zM20 15h-3v5h1a2 2 0 0 0 2-2z"/></svg>
+</button>
+<button class="corner" id="btnCfg" type="button" title="Settings">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M16 4v4M4 12h2M10 12h10M8 10v4M4 18h12M20 18h0M18 16v4"/></svg>
+</button>
+<div id="status" role="status" aria-live="polite"></div>
+<!-- the only copy of a reply a screen reader can reach; the canvas one is invisible to it -->
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="voiceDot" aria-hidden="true"></div>
+<div id="dock">
+  <div id="qbar"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatInput" placeholder="" maxlength="500">
+    <button type="button" id="micBtn" title="Voice input">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span class="rec" aria-hidden="true"></span>
+    </button>
+    <button id="sendBtn" type="submit" title="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    </button>
+  </form>
+</div>
+
+<div id="cfg" role="dialog" aria-labelledby="cfgTitle">
+  <span class="handle" aria-hidden="true"></span>
+  <div id="cfgHead">
+    <h2 id="cfgTitle"><span id="cfgTitleText">Settings</span></h2>
+    <span class="acts"><button id="cfgFull" class="ibtn" type="button"></button><button id="cfgClose" class="ibtn" type="button"></button></span>
+  </div>
+  <div id="cfgTabs" role="tablist"><span class="ind" aria-hidden="true"></span></div>
+  <div id="cfgBody"></div>
+</div>
+
+<div id="dbg">
+  <div id="dbgHead"><span class="tt">&gt;_ DEBUG CLI [TOMI]</span><span class="wbtns"><button id="dbgMin" title="Collapse"></button><button id="dbgX" title="Close"></button></span></div>
+  <div id="dbgMain" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div id="dbgTabs"></div>
+    <div id="dbgSearch" hidden><span class="pfx">&gt;</span><input id="dbgFilter"><span class="cur">_</span></div>
+    <div id="dbgBody"></div>
+    <div id="dbgResize"><i></i></div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

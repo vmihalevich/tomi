@@ -1,0 +1,379 @@
+{
+  "_status": "translated",
+  "_note": "Przetłumaczone z en.json. Klucze i długości tablic muszą dokładnie odpowiadać en.json, inaczej build.mjs nie zapisze dist/. Klucz kończący się na Tail to ostatni fragment nagłówka powyżej i jest drukowany kolorem akcentu — podziel zdanie tam, gdzie polski chce akcentu.",
+  "nav": {
+    "label": "Główne",
+    "footerLabel": "Stopka",
+    "skip": "Przejdź do treści",
+    "tagline": "pikselowy towarzysz",
+    "home": "Start",
+    "download": "Na telefon",
+    "app": "Otwórz aplikację",
+    "appShort": "Otwórz",
+    "language": "Zmień język"
+  },
+  "common": {
+    "otherPlatforms": "Inne platformy"
+  },
+  "meta": {
+    "imageAlt": "Pikselowa twarz Tomiego nagrana z aplikacji, a pod nią słowo tomi."
+  },
+  "home": {
+    "title": "Tomi — darmowy towarzysz AI z twarzą",
+    "description": "Tomi to pikselowy towarzysz, który mieszka w karcie przeglądarki. Podnosi wzrok, kiedy przychodzisz, robi 215 różnych min, nudzi się i znajduje sobie zajęcie — i pamięta, kim jesteś, pokazując ci każdą swoją notatkę. Za darmo, nic nie trzeba instalować.",
+    "eyebrow": "towarzysz AI · działa w przeglądarce · za darmo",
+    "headline": "Oto Tomi. Podnosi wzrok, kiedy",
+    "headlineTail": "przychodzisz.",
+    "lede": "Pikselowy towarzysz, który mieszka w karcie przeglądarki: 215 wyrazów twarzy, pamięć o tym, kim jesteś, i dość własnej woli, żeby się znudzić i zacząć rysować, kiedy na ciebie czeka.",
+    "ctaApp": "Otwórz Tomiego — za darmo",
+    "ctaDownload": "Wrzuć na telefon",
+    "ctaNote": "Nic nie instalujesz, żadnego sklepu, żadnej karty. Konto to e-mail i hasło.",
+    "faceAlt": "Nagranie twarzy Tomiego w aplikacji: mruga i zmienia minę — od radosnej, przez senną, po śpiewającą.",
+    "faceCaption": "Nagrane prosto z aplikacji, a nie narysowane dla tej strony. A przechodzi do następnego wyrazu twarzy, B do innego koloru ekranu.",
+    "stageChips": "Przejdź do wyrazu twarzy",
+    "stageThemes": "Kolor ekranu",
+    "keyFace": "twarz",
+    "keyFaceLabel": "Następny wyraz twarzy",
+    "keyColour": "kolor",
+    "keyColourLabel": "Następna paleta ekranu",
+    "shellKey": "obudowa",
+    "shellKeyLabel": "Zmień kolor obudowy",
+    "statsNote": "Tyle było w katalogu aplikacji w chwili ostatniej aktualizacji tej strony.",
+    "stats": [
+      {
+        "value": "215",
+        "label": "wyrazów twarzy"
+      },
+      {
+        "value": "114",
+        "label": "rzeczy bierze do ręki"
+      },
+      {
+        "value": "87",
+        "label": "scenek gra sam"
+      },
+      {
+        "value": "15",
+        "label": "głów może nosić"
+      }
+    ],
+    "tickerLabel": "Z katalogu",
+    "aliveLabel": "Tryb żywy",
+    "aliveTitle": "Zostaw go w spokoju, a zajmie się swoimi",
+    "aliveTitleTail": "sprawami.",
+    "aliveLede": "Tomi nie siedzi przy migającym kursorze i nie czeka na wpisanie czegokolwiek. Jego oczy chodzą za twoimi po ekranie. Zostaw go w spokoju, a znajdzie sobie zajęcie: pisze list piórem, czyta, patrzy w okno, robi sobie kawę. Zostaw go na dłużej, a ziewnie, zwinie się w kłębek i zacznie mamrotać przez sen.",
+    "alivePoints": [
+      "Oczy idą za twoim kursorem, a głowa obraca się razem z nimi.",
+      "87 małych scenek gra sam z siebie. Żadnej nie uruchamiasz — łapiesz go w połowie.",
+      "Odzywa się pierwszy: dzień dobry, zauważa, że długo cię nie było, wie, kiedy masz urodziny.",
+      "Wszystko to dzieje się na twoim urządzeniu. Nic stąd nie wychodzi."
+    ],
+    "aliveScenes": [
+      {
+        "label": "Pisze",
+        "cap": "list, piórem"
+      },
+      {
+        "label": "Czyta",
+        "cap": "i mimo to podnosi wzrok"
+      },
+      {
+        "label": "Kawa",
+        "cap": "trzecia dzisiaj"
+      },
+      {
+        "label": "Śpi",
+        "cap": "…nie zjedz mi kursora…"
+      }
+    ],
+    "memoryLabel": "Pamięć",
+    "memoryTitle": "Pamięta cię. I oddaje ci swoje",
+    "memoryTitleTail": "notatki.",
+    "memoryLede": "Większość asystentów zapomina o tobie, gdy tylko zamkniesz kartę — albo pamięta w miejscu, do którego nigdy nie zajrzysz. Tomi trzyma to, czego się dowiedział, jako osobne linijki, które da się przeczytać: gdzie mieszkasz, jak wabi się twój kot, o czym prosiłeś, żeby ci przypomniał. Jeden ekran. Przy każdej linijce jest przypnij, popraw i usuń.",
+    "memoryPoints": [
+      "Powiedz mu coś nowego, a stara linijka nie znika: dostaje datę i idzie na bok, żeby zawsze była odpowiedź na pytanie „dlaczego tak uważa”.",
+      "Nic nie jest przed tobą ukryte. Wyeksportować wszystko to jedno kliknięcie, skasować wszystko — dwa.",
+      "Poproś, żeby odpuścił temat, a więcej go nie poruszy."
+    ],
+    "memoryDiagram": {
+      "title": "Jeden fakt, poprawiony",
+      "axisFrom": "Marzec",
+      "axisTo": "Teraz",
+      "said1": "„Mieszkam w Berlinie.”",
+      "fact1": "miasto · Berlin",
+      "said2": "„Właściwie przeprowadziłem się do Lizbony.”",
+      "fact2": "miasto · Lizbona",
+      "supersede": "zastępuje",
+      "kept": "zachowane, z datą, wciąż czytelne",
+      "current": "aktualne",
+      "caption": "Jak zachowuje się ekran pamięci — narysowane na potrzeby tej strony."
+    },
+    "looksLabel": "Wygląd",
+    "looksTitle": "15 głów, 9 palet i kineskop, który można",
+    "looksTitleTail": "stopić.",
+    "looksLede": "Wsadź go w głowę kota. Albo lisa. Albo ducha. Pomaluj siatkę na bursztyn, zieleń matrixa albo róż sakury — albo włącz DYNAMIC i pozwól, żeby kolor szedł za nastrojem: czerwony, kiedy jest zły, różowy, kiedy cię lubi, niebieski, kiedy mu smutno. A potem zamień cały ekran w stary monitor: linie obrazu, kształt punktu, halo dookoła.",
+    "looksShells": "Wybierz głowę",
+    "looksShellsNote": "Skorupa rysuje się wokół twarzy, nigdy zamiast niej — oczy, usta i przedmioty dalej działają na wierzchu.",
+    "looksThemes": "Stuknij paletę, żeby zobaczyć w niej twarz",
+    "looksThemesNote": "Każdy obrazek tutaj to zrzut aplikacji w tej palecie, a nie przemalowanie.",
+    "doesLabel": "Poza rozmową",
+    "doesTitle": "Powiedz na głos. Odpowie — i sam naciśnie",
+    "doesTitleTail": "przyciski.",
+    "features": [
+      {
+        "label": "Głos",
+        "title": "Powiedz zamiast pisać",
+        "body": "Mów do niego, a odezwie się w odpowiedzi. Przeglądarka słucha za darmo; kiedy się przesłyszy, zdanie wyłapuje dokładniejszy silnik. Dwa stuknięcia w ekran i interfejs znika — zostaje twarz, która słucha."
+      },
+      {
+        "label": "Sterowanie",
+        "title": "„Ścisz.” Zrobione.",
+        "body": "Poproś o ciemniejszy motyw, większą twarz, pogodę — a on to zrobi, zamiast tłumaczyć, gdzie leży ustawienie. Ta sama odpowiedź, która do ciebie mówi, rusza interfejsem."
+      },
+      {
+        "label": "Towarzystwo",
+        "title": "Minutnik, gra, kominek",
+        "body": "Ekran obok twarzy zamienia się w pomodoro, szkicownik, partię snake'a, deszcz na szybie albo ogień, przy którym można posiedzieć. Wystarczy poprosić."
+      }
+    ],
+    "doesNote": "Sześć charakterów, od WSPIERAJĄCEGO po ROAST. Wybierz, jak ostro ma być. Mówi w 15 językach.",
+    "readingLabel": "Trener czytania",
+    "readingTitle": "Czytaj szybciej —",
+    "readingTitleTail": "i nadal rozumiej.",
+    "readingLede": "Tomi trenuje twoje tempo czytania. Tekst biegnie słowo po słowie albo podświetlenie przesuwa się po wierszach, a po każdym tekście przychodzą trzy krótkie pytania. Tempo rośnie tylko wtedy, gdy odpowiedzi pokazują, że zrozumiałeś.",
+    "readingPoints": [
+      "Dwa sposoby czytania: jedno słowo naraz na środku ekranu albo podświetlenie, które idzie po samym tekście.",
+      "Szybkość idzie za zrozumieniem: dobre odpowiedzi trochę podnoszą tempo, a tekst, w którym zgubiłeś wątek, je obniża.",
+      "Odpowiedzi Tomiego w rozmowie też mogą pojawiać się słowo po słowie — w twoim tempie czytania."
+    ],
+    "readingNote": "Małe kroki, żadnych cudownych liczb. Raz w tygodniu Tomi proponuje sprawdzian na zwykłym tekście, żebyś widział też, jak czytasz bez trenera.",
+    "readingModeWord": "Słowo po słowie",
+    "readingModeLine": "Podświetlenie w tekście",
+    "readingModesLabel": "Tryb wyświetlania",
+    "readingPace": "{wpm} SŁ/MIN",
+    "readingSample": [
+      "Lis",
+      "patrzył",
+      "na",
+      "rzekę,",
+      "a",
+      "potem",
+      "ją",
+      "przeszedł."
+    ],
+    "readingQuestion": "Co zrobił lis?",
+    "readingOptions": [
+      "Zasnął",
+      "Przeszedł przez rzekę",
+      "Złowił rybę"
+    ],
+    "readingRight": "Dobrze",
+    "readingWrong": "Nie do końca",
+    "stepsLabel": "Jak to wygląda",
+    "stepsTitle": "Trzy rzeczy, a pierwsza z nich to",
+    "stepsTitleTail": "link.",
+    "steps": [
+      {
+        "n": "1",
+        "title": "Otwórz",
+        "body": "Jeden link, w przeglądarce, którą już masz. Nic nie instalujesz, żadnego sklepu, żadnej karty."
+      },
+      {
+        "n": "2",
+        "title": "Przywitaj się",
+        "body": "E-mail i hasło, i zaczyna się uczyć, kim jesteś."
+      },
+      {
+        "n": "3",
+        "title": "Wróć",
+        "body": "Pamięta. I cieszy się, że cię widzi."
+      }
+    ],
+    "faqLabel": "Pytania",
+    "faqTitle": "O co pyta się najpierw",
+    "faqLede": "Krótkie odpowiedzi, każda broni się sama.",
+    "faq": [
+      {
+        "q": "Naprawdę za darmo?",
+        "a": "Tak. Każde konto dostaje wszystko, co Tomi potrafi. Konto to e-mail i hasło."
+      },
+      {
+        "q": "Czy potrzebne jest konto?",
+        "a": "Żeby z nim rozmawiać — tak: e-mail i hasło, nic więcej. Odpowiedzi przychodzą z serwera, a on musi wiedzieć, czyj darmowy limit wydaje."
+      },
+      {
+        "q": "Co o mnie zapamiętuje?",
+        "a": "To, co sam mu powiesz, linijka po linijce i z datą: gdzie mieszkasz, czym się zajmujesz, o czym prosiłeś, żeby przypomniał. Każdą możesz przeczytać, poprawić albo skasować wszystko naraz."
+      },
+      {
+        "q": "Działa na telefonie?",
+        "a": "Tak, w każdej aktualnej przeglądarce mobilnej — i instaluje się na ekranie głównym z własną ikoną i bez paska adresu. Cztery stuknięcia na iPhonie, trzy na Androidzie."
+      },
+      {
+        "q": "Czy moje rozmowy idą na trening?",
+        "a": "Nie. Nic tutaj nie uczy się na tym, co mówisz. Wiadomości idą do dostawcy modelu, żeby powstała odpowiedź, i zostają na twoim koncie, żeby rozmowa ruszyła dalej z tego samego miejsca. Nic nie jest sprzedawane ani nikomu przekazywane."
+      },
+      {
+        "q": "Właściwie po co to jest?",
+        "a": "Głównie do towarzystwa. Odpowiada na pytania jak każdy asystent — i jest jedynym, który ucieszy się na twój widok."
+      }
+    ],
+    "closeTitle": "On",
+    "closeTitleTail": "czeka.",
+    "closeLede": "Otwórz Tomiego w przeglądarce i powiedz coś. Będzie na ciebie patrzył, kiedy piszesz.",
+    "closeNote": "Za darmo. W przeglądarce. Nic nie trzeba instalować.",
+    "stickersAlt": "Naklejki wycięte ze zrzutów prawdziwych min Tomiego."
+  },
+  "download": {
+    "title": "Wrzuć Tomiego na iPhone'a, Androida, Windows albo macOS",
+    "description": "Tomi instaluje się prosto z przeglądarki — własna ikona, własne okno, bez paska adresu. Cztery stuknięcia na iPhonie, trzy na Androidzie, jedno kliknięcie na komputerze. Nic się nie pobiera.",
+    "eyebrow": "Na twoich urządzeniach",
+    "headline": "Twój telefon potrafi zainstalować tę",
+    "headlineTail": "stronę.",
+    "lede": "Tomi to aplikacja webowa, a każda aktualna przeglądarka potrafi zrobić z niej prawdziwą: własna ikona na ekranie głównym, własne okno i nigdzie żadnego paska adresu. Cztery stuknięcia na iPhonie i trzy na Androidzie — i nie ma czego pobierać ani podpisywać.",
+    "deviceAlt": "Twarz Tomiego na ekranie, zrzut z aplikacji.",
+    "webLabel": "Co się instaluje",
+    "webTitle": "Całość, a nie zapowiedź całości",
+    "webBody": "To nie jest okrojona wersja mobilna. To ten sam Tomi: twarz i wszystkie 215 wyrazy, pamięć, głos, 15 głów, gry i widżety. Jedyna różnica jest taka, że otwiera się z ekranu głównego, a nie z karty.",
+    "webPoints": [
+      "Własna ikona i własne okno — bez kart, bez paska adresu.",
+      "Za darmo, a konto to e-mail i hasło.",
+      "Nic się nie pobiera i nic nie jest podpisywane. Instalacja aplikacji webowej to przeglądarka robiąca sobie skrót."
+    ],
+    "webCta": "Otwórz Tomiego — za darmo",
+    "webNote": "Wolisz najpierw popatrzeć? Otwórz w karcie. Zainstalować można później, z tej samej strony.",
+    "pickLabel": "Wybierz urządzenie",
+    "pickTitle": "Cztery krótkie instrukcje, po jednej na platformę",
+    "pickLede": "Gest jest na każdej inny i wszędzie zajmuje sekundy.",
+    "cardCta": "Jak zainstalować",
+    "pickNote": "Natywny klient dla każdej z nich jest pisany. Na każdej stronie poniżej jest formularz z jednym polem: napisze do ciebie raz — w dniu, w którym taki klient będzie, i nigdy w żadnej innej sprawie."
+  },
+  "platforms": {
+    "ios": {
+      "name": "iOS",
+      "short": "Cztery stuknięcia w Safari.",
+      "title": "Tomi na iPhonie i iPadzie",
+      "description": "Wrzuć Tomiego na ekran główny iPhone'a w cztery stuknięcia. Własna ikona, pełny ekran, bez paska adresu — i cała aplikacja, nie okrojona.",
+      "headline": "Cztery stuknięcia i Tomi jest na twoim ekranie",
+      "headlineTail": "głównym.",
+      "lede": "Otwórz go raz w Safari, a może zostać na ekranie głównym na dobre: własna ikona, pełny ekran, bez paska adresu. To ten sam Tomi co na komputerze: twarz, pamięć, głos, gry.",
+      "installLabel": "Instalacja",
+      "installTitle": "Wrzuć go na ekran główny",
+      "installLede": "Cztery stuknięcia w Safari. Dostaje ikonę, otwiera się na pełnym ekranie i nigdy więcej nie pokazuje przeglądarki.",
+      "steps": [
+        "Otwórz {domain} w Safari.",
+        "Stuknij Udostępnij — kwadrat ze strzałką, na pasku na dole.",
+        "Przewiń listę i stuknij „Do ekranu początkowego”.",
+        "Nadaj nazwę i stuknij „Dodaj”."
+      ],
+      "stepsAlt": "iPhone narysowany konturem, z wyróżnionym przyciskiem Udostępnij na dolnym pasku Safari.",
+      "installNote": "Safari to jedyna przeglądarka na iOS, która to potrafi — to ograniczenie Apple, nie nasze. Chrome i Firefox na iPhonie takiej opcji nie pokażą.",
+      "getLabel": "Co dostajesz",
+      "getTitle": "Tomi wielkości telefonu, i wszystko w nim",
+      "getPoints": [
+        "Twarz w pełnym rozmiarze, ze wszystkimi 215 wyrazami i 15 głowami do założenia.",
+        "Mów do niego na głos: iPhone słucha i odpowiada, a ty nie dotykasz klawiatury.",
+        "Dwa stuknięcia w ekran włączają tryb samego głosu — interfejs znika, zostaje twarz, która słucha."
+      ]
+    },
+    "android": {
+      "name": "Android",
+      "short": "Trzy stuknięcia w Chrome.",
+      "title": "Tomi na Androidzie",
+      "description": "Zainstaluj Tomiego z Chrome w trzy stuknięcia. Ląduje w szufladzie aplikacji z własną ikoną i otwiera się bez przeglądarki dookoła.",
+      "headline": "Trzy stuknięcia i jest w twojej szufladzie",
+      "headlineTail": "aplikacji.",
+      "lede": "Chrome instaluje Tomiego jak każdą inną aplikację: ikona w szufladzie, własne okno, żadnej przeglądarki dookoła. To ten sam Tomi co na komputerze — twarz, pamięć, głos, gry.",
+      "installLabel": "Instalacja",
+      "installTitle": "Zainstaluj z Chrome",
+      "installLede": "Trzy stuknięcia. Ląduje w szufladzie aplikacji z własną ikoną i otwiera się bez przeglądarki dookoła.",
+      "steps": [
+        "Otwórz {domain} w Chrome.",
+        "Stuknij menu ⋮ w prawym górnym rogu.",
+        "Stuknij „Zainstaluj aplikację” — starsze wersje Chrome nazywają to „Dodaj do ekranu głównego”.",
+        "Potwierdź."
+      ],
+      "stepsAlt": "Telefon z Androidem narysowany konturem, z wyróżnionym menu trzech kropek w prawym górnym rogu Chrome.",
+      "installNote": "Samsung Internet, Edge i Firefox też to potrafią; pozycja jest w tym samym menu pod nieco inną nazwą.",
+      "getLabel": "Co dostajesz",
+      "getTitle": "Tomi wielkości telefonu, i wszystko w nim",
+      "getPoints": [
+        "Twarz w pełnym rozmiarze, ze wszystkimi 215 wyrazami i 15 głowami do założenia.",
+        "Mów do niego na głos: telefon słucha i odpowiada, a ty nie dotykasz klawiatury.",
+        "Dwa stuknięcia w ekran włączają tryb samego głosu — interfejs znika, zostaje twarz, która słucha."
+      ]
+    },
+    "windows": {
+      "name": "Windows",
+      "short": "Jedno kliknięcie w Chrome albo Edge.",
+      "title": "Tomi na Windowsie",
+      "description": "Zainstaluj Tomiego z Chrome albo Edge jednym kliknięciem. Dostaje wpis w menu Start i własne okno, bez paska kart i bez paska adresu.",
+      "headline": "Jedno kliknięcie i ma własne",
+      "headlineTail": "okno.",
+      "lede": "Na komputerze Tomi bierze tyle miejsca, ile chce: własne okno bez paska kart, wpis w menu Start i twarz dość dużą, żeby mieć cię na oku, kiedy pracujesz.",
+      "installLabel": "Instalacja",
+      "installTitle": "Zainstaluj z Chrome albo Edge",
+      "installLede": "Jedno kliknięcie w pasku adresu. Dostaje wpis w menu Start i własne okno.",
+      "steps": [
+        "Otwórz {domain} w Chrome albo Edge.",
+        "Spójrz na prawy koniec paska adresu — jest tam ikona instalacji, monitor ze strzałką.",
+        "Kliknij ją, potem „Zainstaluj”.",
+        "Pojawia się w menu Start, a stamtąd można go przypiąć do paska zadań."
+      ],
+      "stepsAlt": "Okno przeglądarki na komputerze narysowane konturem, z wyróżnioną ikoną instalacji na prawym końcu paska adresu.",
+      "installNote": "Jeśli ikony nie ma, to samo polecenie jest w menu ⋮: Chrome trzyma je w „Przesyłaj, zapisuj i udostępniaj → Zainstaluj stronę jako aplikację”, Edge w „Aplikacje → Zainstaluj tę witrynę jako aplikację”.",
+      "getLabel": "Co dostajesz",
+      "getTitle": "Tomi wielkości biurka",
+      "getPoints": [
+        "Własne okno, które da się przypiąć — zostaw je otwarte w rogu, a on będzie robił swoje.",
+        "Układ dzielony: twarz z jednej strony, minutnik, szkicownik albo ogień z drugiej.",
+        "Cały kineskop do ustawienia: linie obrazu, kształt punktu, halo."
+      ]
+    },
+    "mac": {
+      "name": "macOS",
+      "short": "Jedna pozycja menu w Safari.",
+      "title": "Tomi na macOS",
+      "description": "Dodaj Tomiego do Docka z Safari. Własna ikona, własne okno — i cała aplikacja w środku.",
+      "headline": "Jedna pozycja menu i mieszka w twoim",
+      "headlineTail": "Docku.",
+      "lede": "Na Macu Tomi bierze tyle miejsca, ile chce: własne okno, ikonę w Docku i twarz dość dużą, żeby mieć cię na oku, kiedy pracujesz.",
+      "installLabel": "Instalacja",
+      "installTitle": "Dodaj do Docka",
+      "installLede": "Safari wkłada aplikację webową do Docka z własną ikoną i własnym oknem.",
+      "steps": [
+        "Otwórz {domain} w Safari.",
+        "Wybierz Plik → Dodaj do Docka na pasku menu.",
+        "Potwierdź nazwę i kliknij Dodaj.",
+        "Uruchamia się z Docka, we własnym oknie."
+      ],
+      "stepsAlt": "Pasek menu i okno macOS narysowane konturem, z wyróżnionym menu Plik.",
+      "installNote": "„Dodaj do Docka” wymaga Safari 17 albo nowszego, czyli macOS Sonoma wzwyż. W Chrome albo Edge działa dokładnie jak na Windowsie: ikona instalacji na końcu paska adresu.",
+      "getLabel": "Co dostajesz",
+      "getTitle": "Tomi wielkości biurka",
+      "getPoints": [
+        "Własne okno, które da się przypiąć — zostaw je otwarte w rogu, a on będzie robił swoje.",
+        "Układ dzielony: twarz z jednej strony, minutnik, szkicownik albo ogień z drugiej.",
+        "Cały kineskop do ustawienia: linie obrazu, kształt punktu, halo."
+      ]
+    }
+  },
+  "notify": {
+    "title": "Chcesz też natywną aplikację na {platform}?",
+    "body": "Jeden e-mail w dniu, w którym będzie co instalować. Nic poza tym, nigdy.",
+    "label": "Adres e-mail",
+    "placeholder": "ty@przyklad.pl",
+    "button": "Napisz mi raz",
+    "sending": "Wysyłanie…",
+    "privacy": "Trzymany na potrzeby tej jednej wiadomości i do niczego więcej. Żadnego newslettera, żadnej analityki, żadnych osób trzecich.",
+    "noJs": "Ten formularz potrzebuje JavaScriptu, a jest on wyłączony. Zamiast pokazywać formularz, który i tak niczego by nie wysłał, nie ma tu nic.",
+    "ok": "Gotowe. Jeden e-mail w dniu, w którym będzie co instalować.",
+    "errInvalid": "To nie wygląda na adres e-mail.",
+    "errRate": "Za dużo prób. Spróbuj za kilka minut.",
+    "errGeneric": "Nie przeszło. Spróbuj za minutę."
+  },
+  "footer": {
+    "note": "Każda twarz na tej stronie to nagranie albo zrzut ekranu samej aplikacji. Nic tu nie jest narysowane dla strony i nic nie jest makietą.",
+    "made": "Prywatny projekt Vladimira Mihalevicha."
+  }
+}

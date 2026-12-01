@@ -1,0 +1,200 @@
+# Tomi — stack fragment for the central edge Caddy (../_infra).
+#
+# tomi-web serves the marketing landing at "/", the built PWA at "/app/", and
+# proxies /api → tomi-backend (same origin, no CORS). The backend talks to its own
+# Postgres. tomi-migrate runs the schema once before the backend starts. Only
+# tomi-web is reachable by the edge proxy.
+
+services:
+  tomi-web:
+    build:
+      # The parent folder, because one image is built from two trees: tomi-site
+      # (the landing, twelve languages) and tomi-app (the canvas PWA). See
+      # tomi-site/Dockerfile — and tomi-site/Dockerfile.dockerignore, which is an
+      # allowlist precisely because this context also holds tomi-backend/.env.
+      context: .
+      dockerfile: tomi-site/Dockerfile
+    image: tomi-web
+    container_name: tomi-web
+    mem_limit: 256m
+    restart: unless-stopped
+    expose:
+      - '80'
+    depends_on:
+      tomi-backend:
+        condition: service_healthy
+    # without this the edge proxy can route to a container whose Caddy has not finished
+    # starting; wget is busybox-provided and present in the caddy alpine image
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1/']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  tomi-backend:
+    build:
+      context: ./tomi-backend
+      dockerfile: Dockerfile
+    image: tomi-backend
+    container_name: tomi-backend
+    mem_limit: 1g
+    restart: unless-stopped
+    env_file:
+      # JWT_SECRET + provider API keys. Create tomi-backend/.env from .env.example.
+      - path: ./tomi-backend/.env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3580
+      - DATABASE_URL=postgres://tomi:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in _infra/.env}@tomi-db:5432/tomi
+    depends_on:
+      tomi-db:
+        condition: service_healthy
+      tomi-migrate:
+        condition: service_completed_successfully
+    # /api/health existed from the start but nothing ever called it, so tomi-web could be
+    # routed traffic while the backend was still opening its pool. node is used rather than
+    # curl/wget because it is the one binary the image is guaranteed to have.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3580/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    # must exceed the 15s drain timeout in server.ts, or Docker SIGKILLs mid-drain
+    stop_grace_period: 20s
+
+  # One-shot: apply the DB schema, then exit. Uses the build stage (has tsx + src).
+  tomi-migrate:
+    build:
+      context: ./tomi-backend
+      dockerfile: Dockerfile
+      target: build
+    image: tomi-backend-build
+    container_name: tomi-migrate
+    mem_limit: 512m
+    command: ['npm', 'run', 'migrate']
+    env_file:
+      # The same file the backend reads. src/config.ts validates JWT_SECRET at
+      # import time, so `npm run migrate` exits 1 without it and a fresh deploy
+      # never gets its schema — the backend then waits forever on a migration
+      # that cannot succeed.
+      - path: ./tomi-backend/.env
+        required: false
+    environment:
+      - DATABASE_URL=postgres://tomi:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in _infra/.env}@tomi-db:5432/tomi
+    depends_on:
+      tomi-db:
+        condition: service_healthy
+    restart: 'no'
+
+  tomi-db:
+    image: pgvector/pgvector:pg17
+    container_name: tomi-db
+    mem_limit: 1536m
+    # Parallel query and hash joins allocate through /dev/shm, whose Docker
+    # default is 64m — too small once shared_buffers grows.
+    shm_size: 256m
+    restart: unless-stopped
+    # Tuned for an 8 GB host. The stock image ships shared_buffers=128MB, which
+    # makes Postgres re-read from disk constantly under a real user load.
+    # shared_buffers stays well inside mem_limit; effective_cache_size is only a
+    # planner hint about the OS page cache, it reserves nothing.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=192MB
+      - -c
+      - max_connections=60
+    environment:
+      POSTGRES_USER: tomi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in _infra/.env}
+      POSTGRES_DB: tomi
+    volumes:
+      - tomi-pgdata:/var/lib/postgresql/data
+    # a fast shutdown under load can need more than Docker's default 10s, and a Postgres
+    # killed mid-checkpoint starts the next boot with recovery
+    stop_grace_period: 30s
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tomi -d tomi']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The dump nobody runs is the dump nobody has. deploy/backup.sh existed as a file with
+  # host-cron instructions in its header, which on a fresh host means no backup at all —
+  # and tomi-pgdata above holds every account, balance and ledger row, the one thing here
+  # that cannot be rebuilt from source. Same image as tomi-db so pg_dump always matches the
+  # server version; a newer server than client is the one direction pg_dump refuses.
+  tomi-backup:
+    image: pgvector/pgvector:pg17
+    container_name: tomi-backup
+    mem_limit: 256m
+    restart: unless-stopped
+    depends_on:
+      tomi-db:
+        condition: service_healthy
+    environment:
+      # PGHOST is also what tells the script it runs in a container: there is no docker CLI
+      # here, so it dumps over the network instead of through `docker exec tomi-db`.
+      - PGHOST=tomi-db
+      - PGUSER=tomi
+      - PGPASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in _infra/.env}
+      - TOMI_BACKUP_DIR=/var/backups/tomi
+      - TOMI_BACKUP_INTERVAL=86400
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/tomi-backup:ro
+      - tomi-backups:/var/backups/tomi
+    # Dump on start, then once a day. A sleep loop rather than cron, for the same reason as
+    # balance-cron: fewer moving parts. Dumps are date-stamped, so a restart that re-runs it
+    # the same day rewrites that day's file instead of piling up copies.
+    command:
+      - sh
+      - -c
+      - 'while true; do sh /usr/local/bin/tomi-backup || echo "tomi-backup: run failed"; sleep "$$TOMI_BACKUP_INTERVAL"; done'
+    # An unhealthy container is the entire point of this block: a backup that broke is
+    # otherwise invisible until the day it is needed. Docker does not restart on unhealthy,
+    # and should not — a restart fixes neither a full disk nor a wrong password, it only
+    # hides the signal.
+    healthcheck:
+      test: ['CMD', 'sh', '/usr/local/bin/tomi-backup', 'check']
+      interval: 15m
+      timeout: 10s
+      retries: 3
+      # the first dump of a cold stack has to finish before "stale" can mean anything
+      start_period: 10m
+
+  # The admin panel: built in CI since the beginning and deployed nowhere, so the only way
+  # to look at spending was to run it locally against production. Behind edge basic_auth in
+  # ../_infra/Caddyfile as well as the role check the API does on every request — this one
+  # moves other people's money.
+  tomi-admin:
+    build:
+      context: ./admin-app
+      dockerfile: Dockerfile
+    image: tomi-admin
+    container_name: tomi-admin
+    mem_limit: 256m
+    restart: unless-stopped
+    expose:
+      - '80'
+    depends_on:
+      tomi-backend:
+        condition: service_healthy
+
+volumes:
+  tomi-pgdata:
+  # Separate volume on purpose: the point of a dump is to survive whatever happened to the
+  # one above it.
+  tomi-backups:

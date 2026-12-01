@@ -1,0 +1,379 @@
+{
+  "_status": "translated",
+  "_note": "en.json'dan çevrildi. Anahtarlar ve dizi uzunlukları en.json ile birebir aynı olmalı, yoksa build.mjs dist/ yazmaz. Tail ile biten bir anahtar, üstündeki başlığın son parçasıdır ve vurgu renginde basılır — cümleyi Türkçenin vurguyu istediği yerden böl.",
+  "nav": {
+    "label": "Ana",
+    "footerLabel": "Alt bilgi",
+    "skip": "İçeriğe geç",
+    "tagline": "piksel yoldaş",
+    "home": "Ana sayfa",
+    "download": "Telefonuna",
+    "app": "Uygulamayı aç",
+    "appShort": "Aç",
+    "language": "Dili değiştir"
+  },
+  "common": {
+    "otherPlatforms": "Diğer platformlar"
+  },
+  "meta": {
+    "imageAlt": "Uygulamadan yakalanmış Tomi'nin piksel yüzü, altında tomi kelimesi."
+  },
+  "home": {
+    "title": "Tomi — yüzü olan, ücretsiz bir yapay zekâ yoldaşı",
+    "description": "Tomi, bir tarayıcı sekmesinde yaşayan bir piksel yoldaş. Geldiğinde başını kaldırır, 215 ayrı surat yapar, sıkılır ve kendine bir iş bulur — ve kim olduğunu hatırlar, tuttuğu her notu sana göstererek. Ücretsiz, kurulacak bir şey yok.",
+    "eyebrow": "yapay zekâ yoldaş · tarayıcında çalışır · ücretsiz",
+    "headline": "Bu Tomi. Sen geldiğinde başını",
+    "headlineTail": "kaldırıyor.",
+    "lede": "Bir tarayıcı sekmesinde yaşayan bir piksel yoldaş: yüzünde 215 ifade, kim olduğuna dair bir hafıza ve seni beklerken sıkılıp çizmeye başlayacak kadar kendi kafası.",
+    "ctaApp": "Tomi'yi aç — ücretsiz",
+    "ctaDownload": "Telefonuna kur",
+    "ctaNote": "Kurulum yok, mağaza yok, kart yok. Hesap dediğin bir e-posta ve bir parola.",
+    "faceAlt": "Uygulamadaki Tomi'nin yüzünün kaydı: göz kırpıyor ve ifade değiştiriyor; mutludan uykuluya, oradan şarkı söylemeye.",
+    "faceCaption": "Doğrudan uygulamadan kaydedildi, bu sayfa için çizilmedi. A sonraki ifadeye, B başka bir ekran rengine geçer.",
+    "stageChips": "Bir ifadeye atla",
+    "stageThemes": "Ekran rengi",
+    "keyFace": "yüz",
+    "keyFaceLabel": "Sonraki ifade",
+    "keyColour": "renk",
+    "keyColourLabel": "Sonraki ekran paleti",
+    "shellKey": "kasa",
+    "shellKeyLabel": "Kasa rengini değiştir",
+    "statsNote": "Bu sayfanın son güncellendiği andaki uygulama kataloğunun büyüklüğü.",
+    "stats": [
+      {
+        "value": "215",
+        "label": "ifade"
+      },
+      {
+        "value": "114",
+        "label": "eline aldığı şey"
+      },
+      {
+        "value": "87",
+        "label": "kendi oynadığı sahne"
+      },
+      {
+        "value": "15",
+        "label": "takabileceği kafa"
+      }
+    ],
+    "tickerLabel": "Katalogdan",
+    "aliveLabel": "Canlı mod",
+    "aliveTitle": "Rahat bırak, kendi gününe devam",
+    "aliveTitleTail": "eder.",
+    "aliveLede": "Tomi yanıp sönen bir imlecin başında girdi beklemiyor. Gözleri seninkileri ekranda takip eder. Rahat bırak, kendine bir iş bulur: tüy kalemle mektup yazar, kitap okur, pencereden dışarı bakar, kendine kahve yapar. Yeterince uzun bırak, esner, kıvrılır ve uykusunda mırıldanmaya başlar.",
+    "alivePoints": [
+      "Gözleri imlecini takip eder, kafası da onlara yetişmek için döner.",
+      "87 küçük sahneyi kendi kendine oynar. Hiçbirini sen başlatmazsın — ortasında yakalarsın.",
+      "İlk o konuşur: günaydın der, uzun süredir yok olduğunu fark eder, doğum gününü bilir.",
+      "Bunların hepsi senin cihazında olur. Hiçbiri dışarı çıkmaz."
+    ],
+    "aliveScenes": [
+      {
+        "label": "Yazıyor",
+        "cap": "bir mektup, tüy kalemle"
+      },
+      {
+        "label": "Okuyor",
+        "cap": "ve yine de başını kaldırıyor"
+      },
+      {
+        "label": "Kahve",
+        "cap": "bugünün üçüncüsü"
+      },
+      {
+        "label": "Uyuyor",
+        "cap": "…imlecimi yeme…"
+      }
+    ],
+    "memoryLabel": "Hafıza",
+    "memoryTitle": "Seni hatırlıyor. Ve notlarını sana",
+    "memoryTitleTail": "veriyor.",
+    "memoryLede": "Asistanların çoğu sekmeyi kapattığın anda seni unutur ya da asla bakamayacağın bir yerde hatırlar. Tomi öğrendiklerini okuyabileceğin ayrı satırlar hâlinde tutar: nerede yaşadığını, kedinin adını, neyi hatırlatmasını istediğini. Tek bir ekran. Her satırda sabitle, düzelt ve sil var.",
+    "memoryPoints": [
+      "Ona yeni bir şey söyle, eski satır kaybolmaz: tarihlenir ve kenara konur, böylece «bunu neden düşünüyor» sorusunun her zaman bir cevabı olur.",
+      "Senden hiçbir şey saklanmaz. Hepsini dışa aktarmak bir tık, hepsini silmek iki.",
+      "Bir konuyu bırakmasını iste, bir daha açmaz."
+    ],
+    "memoryDiagram": {
+      "title": "Bir bilgi, düzeltilmiş",
+      "axisFrom": "Mart",
+      "axisTo": "Şimdi",
+      "said1": "«Berlin'de yaşıyorum.»",
+      "fact1": "şehir · Berlin",
+      "said2": "«Aslında Lizbon'a taşındım.»",
+      "fact2": "şehir · Lizbon",
+      "supersede": "yerini alır",
+      "kept": "saklandı, tarihlendi, hâlâ okunabilir",
+      "current": "güncel",
+      "caption": "Hafıza ekranının nasıl davrandığı — bu sayfa için çizildi."
+    },
+    "looksLabel": "Görünüş",
+    "looksTitle": "15 kafa, 9 palet ve eritebileceğin bir",
+    "looksTitleTail": "tüp.",
+    "looksLede": "Onu bir kedi kafasına koy. Ya da tilki. Ya da hayalet. Izgarayı kehribara, matris yeşiline ya da sakura pembesine boya — ya da DYNAMIC'i aç, renk ruh hâlini izlesin: kızgınken kırmızı, senden hoşlanınca pembe, üzgünken mavi. Sonra bütün ekranı eski bir monitöre çevir: tarama çizgileri, noktanın biçimi, etrafındaki hale.",
+    "looksShells": "Bir kafa seç",
+    "looksShellsNote": "Kabuk yüzün etrafına çizilir, asla yerine değil — gözler, ağız ve eşyalar onun üstünde çalışmaya devam eder.",
+    "looksThemes": "Bir palete dokun, yüzde nasıl durduğunu gör",
+    "looksThemesNote": "Buradaki her görsel, uygulamanın o paletteki bir ekran görüntüsü; sonradan boyanmış değil.",
+    "doesLabel": "Konuşmanın ötesinde",
+    "doesTitle": "Sesli söyle. Cevap verir — ve düğmelere de kendisi",
+    "doesTitleTail": "basar.",
+    "features": [
+      {
+        "label": "Ses",
+        "title": "Yazmak yerine söyle",
+        "body": "Onunla konuş, o da konuşur. Tarayıcın bedavaya dinler; yanlış duyduğunda cümleyi daha keskin bir motor yakalar. Ekrana iki kez dokun, arayüz kaybolsun — geriye dinleyen bir yüz kalır."
+      },
+      {
+        "label": "Kontrol",
+        "title": "«Sesi kıs.» Oldu.",
+        "body": "Daha koyu bir tema, daha büyük bir yüz, hava durumu iste — ayarın nerede olduğunu anlatmak yerine yapar. Seninle konuşan cevabın kendisi arayüzü oynatır."
+      },
+      {
+        "label": "Arkadaşlık",
+        "title": "Bir zamanlayıcı, bir oyun, bir şömine",
+        "body": "Yüzün yanındaki ekran bir pomodoroya, bir çizim defterine, bir snake oyununa, cama vuran yağmura ya da yanına oturulacak bir ateşe dönüşür. Sadece iste."
+      }
+    ],
+    "doesNote": "Altı karakter, DESTEKLEYİCİ'den ROAST'a. Ne kadar sert olsun, sen seç. 15 dil konuşuyor.",
+    "readingLabel": "Okuma antrenörü",
+    "readingTitle": "Daha hızlı oku,",
+    "readingTitleTail": "yine de anla.",
+    "readingLede": "Tomi okuma hızını çalıştırır. Metin kelime kelime akar ya da sen okurken bir vurgu satırlarda ilerler; her metnin ardından üç kısa soru gelir. Tempo, ancak cevapların anladığını gösterdiğinde artar.",
+    "readingPoints": [
+      "İki okuma biçimi: ekranın ortasında her seferinde bir kelime ya da metnin kendisinde ilerleyen bir vurgu.",
+      "Hız anlamayı izler: doğru cevaplar tempoyu biraz yükseltir, ipini kaçırdığın bir metin ise yavaşlatır.",
+      "Tomi'nin sohbetteki cevapları da kelime kelime, senin okuma temponda görünebilir."
+    ],
+    "readingNote": "Küçük adımlar, mucize rakamlar yok. Tomi haftada bir normal bir metinle kontrol önerir; böylece antrenör olmadan nasıl okuduğunu da görürsün.",
+    "readingModeWord": "Kelime kelime",
+    "readingModeLine": "Metinde vurgu",
+    "readingModesLabel": "Gösterim modu",
+    "readingPace": "{wpm} KLM/DK",
+    "readingSample": [
+      "Tilki",
+      "uzun",
+      "süre",
+      "nehre",
+      "baktı",
+      "ve",
+      "sonra",
+      "geçti."
+    ],
+    "readingQuestion": "Tilki ne yaptı?",
+    "readingOptions": [
+      "Uyudu",
+      "Nehri geçti",
+      "Balık tuttu"
+    ],
+    "readingRight": "Doğru",
+    "readingWrong": "Tam değil",
+    "stepsLabel": "Nasıl oluyor",
+    "stepsTitle": "Üç şey, ve ilki bir",
+    "stepsTitleTail": "bağlantı.",
+    "steps": [
+      {
+        "n": "1",
+        "title": "Aç",
+        "body": "Tek bir bağlantı, zaten kullandığın tarayıcıda. Kurulum yok, mağaza yok, kart yok."
+      },
+      {
+        "n": "2",
+        "title": "Merhaba de",
+        "body": "Bir e-posta ve bir parola, ve kim olduğunu öğrenmeye başlar."
+      },
+      {
+        "n": "3",
+        "title": "Geri gel",
+        "body": "Hatırlıyor. Ve seni gördüğüne seviniyor."
+      }
+    ],
+    "faqLabel": "Sorular",
+    "faqTitle": "İlk sorulanlar",
+    "faqLede": "Kısa cevaplar, her biri kendi başına duruyor.",
+    "faq": [
+      {
+        "q": "Gerçekten ücretsiz mi?",
+        "a": "Evet. Her hesap Tomi'nin yapabildiği her şeye erişir. Hesap dediğin bir e-posta ve bir parola."
+      },
+      {
+        "q": "Hesap gerekli mi?",
+        "a": "Konuşmak için evet: bir e-posta ve bir parola, başka bir şey değil. Cevaplar bir sunucudan geliyor ve kimin ücretsiz kotasını harcadığını bilmesi gerekiyor."
+      },
+      {
+        "q": "Benim hakkımda ne hatırlıyor?",
+        "a": "Ona kendin anlattıklarını, tarihiyle birlikte satır satır: nerede yaşadığını, ne iş yaptığını, neyi hatırlatmasını istediğini. Her birini okuyabilir, düzeltebilir ya da hepsini silebilirsin."
+      },
+      {
+        "q": "Telefonda çalışıyor mu?",
+        "a": "Evet, güncel her mobil tarayıcıda — ve kendi simgesiyle, adres çubuğu olmadan ana ekrana kuruluyor. iPhone'da dört dokunuş, Android'de üç."
+      },
+      {
+        "q": "Konuşmalarım eğitimde kullanılıyor mu?",
+        "a": "Hayır. Burada söylediklerin üzerinde hiçbir şey eğitilmiyor. Mesajların cevabı üretmek için bir model sağlayıcıya gidiyor ve konuşma kaldığı yerden devam etsin diye kendi hesabında kalıyor. Hiçbir şey satılmıyor, kimseye verilmiyor."
+      },
+      {
+        "q": "Aslında ne işe yarıyor?",
+        "a": "Çoğunlukla arkadaşlık etmeye. Her asistan gibi soruları cevaplıyor — ve seni gördüğüne sevinecek tek o."
+      }
+    ],
+    "closeTitle": "Seni",
+    "closeTitleTail": "bekliyor.",
+    "closeLede": "Tomi'yi bir tarayıcıda aç ve bir şey söyle. Sen yazarken sana bakacak.",
+    "closeNote": "Ücretsiz. Tarayıcıda. Kurulacak bir şey yok.",
+    "stickersAlt": "Tomi'nin gerçek ifadelerinin ekran görüntülerinden kesilmiş çıkartmalar."
+  },
+  "download": {
+    "title": "Tomi'yi iPhone'a, Android'e, Windows'a ya da macOS'a kur",
+    "description": "Tomi doğrudan tarayıcıdan kuruluyor — kendi simgesi, kendi penceresi, adres çubuğu yok. iPhone'da dört dokunuş, Android'de üç, bilgisayarda tek tık. İndirilen hiçbir şey yok.",
+    "eyebrow": "Cihazlarında",
+    "headline": "Telefonun bu sayfayı kurmayı",
+    "headlineTail": "biliyor.",
+    "lede": "Tomi bir web uygulaması ve güncel her tarayıcı bir web uygulamasını gerçek bir uygulamaya çevirmeyi biliyor: ana ekranda kendi simgesi, kendi penceresi ve hiçbir yerde adres çubuğu yok. iPhone'da dört dokunuş, Android'de üç — ve indirilecek de imzalanacak da bir şey yok.",
+    "deviceAlt": "Ekranda Tomi'nin yüzü, uygulamadan yakalandı.",
+    "webLabel": "Kurulan ne",
+    "webTitle": "Tamamı, önizlemesi değil",
+    "webBody": "Bu kırpılmış bir mobil sürüm değil. Aynı Tomi: yüz ve 215 ifadenin hepsi, hafıza, ses, 15 kafa, oyunlar ve widget'lar. Tek fark, bir sekmeden değil ana ekrandan açılması.",
+    "webPoints": [
+      "Kendi simgesi ve kendi penceresi — sekme yok, adres çubuğu yok.",
+      "Ücretsiz, ve hesap dediğin bir e-posta ve bir parola.",
+      "Hiçbir şey indirilmiyor, hiçbir şey imzalanmıyor. Bir web uygulamasını kurmak, tarayıcının kendine bir kısayol yapması demek."
+    ],
+    "webCta": "Tomi'yi aç — ücretsiz",
+    "webNote": "Önce bir bakmak mı istiyorsun? Bir sekmede aç. Kurmayı sonra, aynı sayfadan yapabilirsin.",
+    "pickLabel": "Cihazını seç",
+    "pickTitle": "Dört kısa rehber, platform başına bir tane",
+    "pickLede": "Hareket her birinde farklı ve hepsinde saniyeler sürüyor.",
+    "cardCta": "Nasıl kurulur",
+    "pickNote": "Her biri için bir yerel istemci yazılıyor. Aşağıdaki her sayfada tek alanlı bir form var: sana bir kez yazar — öyle bir istemci çıktığı gün, ve başka hiçbir şey için asla."
+  },
+  "platforms": {
+    "ios": {
+      "name": "iOS",
+      "short": "Safari'de dört dokunuş.",
+      "title": "iPhone ve iPad'de Tomi",
+      "description": "Tomi'yi dört dokunuşta iPhone'unun ana ekranına koy. Kendi simgesi, tam ekran, adres çubuğu yok — ve uygulamanın tamamı, kırpılmışı değil.",
+      "headline": "Dört dokunuş ve Tomi senin ana",
+      "headlineTail": "ekranında.",
+      "lede": "Safari'de bir kez aç, ana ekranında temelli kalabilir: kendi simgesi, tam ekran, adres çubuğu yok. Masaüstündekiyle aynı Tomi: yüz, hafıza, ses, oyunlar.",
+      "installLabel": "Kurulum",
+      "installTitle": "Ana ekrana koy",
+      "installLede": "Safari'de dört dokunuş. Bir simge alır, tam ekran açılır ve bir daha asla tarayıcı göstermez.",
+      "steps": [
+        "{domain} adresini Safari'de aç.",
+        "Paylaş'a dokun — alttaki çubukta, içinden ok çıkan kare.",
+        "Listeyi aşağı kaydır ve «Ana Ekrana Ekle»ye dokun.",
+        "Bir ad ver ve «Ekle»ye dokun."
+      ],
+      "stepsAlt": "Çizgiyle çizilmiş bir iPhone; Safari'nin alt çubuğundaki Paylaş düğmesi belirgin.",
+      "installNote": "iOS'ta bunu yapabilen tek tarayıcı Safari — bu bizim değil Apple'ın kısıtı. iPhone'da Chrome ve Firefox bunu önermez.",
+      "getLabel": "Ne alıyorsun",
+      "getTitle": "Telefon boyunda bir Tomi, içinde her şeyiyle",
+      "getPoints": [
+        "Yüz tam boyutta, 215 ifadenin hepsi ve takabileceğin 15 kafa.",
+        "Sesli konuş: iPhone dinler ve cevap verir, klavyeye elini sürmezsin.",
+        "Ekrana iki kez dokun, yalnızca ses moduna geç — arayüz kaybolur, geriye dinleyen bir yüz kalır."
+      ]
+    },
+    "android": {
+      "name": "Android",
+      "short": "Chrome'da üç dokunuş.",
+      "title": "Android'de Tomi",
+      "description": "Tomi'yi Chrome'dan üç dokunuşta kur. Kendi simgesiyle uygulama çekmecesine iner ve etrafında tarayıcı olmadan açılır.",
+      "headline": "Üç dokunuş ve uygulama çekmecende",
+      "headlineTail": "duruyor.",
+      "lede": "Chrome, Tomi'yi diğer her uygulama gibi kurar: çekmecede bir simge, kendi penceresi, etrafında hiç tarayıcı yok. Masaüstündekiyle aynı Tomi — yüz, hafıza, ses, oyunlar.",
+      "installLabel": "Kurulum",
+      "installTitle": "Chrome'dan kur",
+      "installLede": "Üç dokunuş. Kendi simgesiyle uygulama çekmecesine iner ve etrafında tarayıcı olmadan açılır.",
+      "steps": [
+        "{domain} adresini Chrome'da aç.",
+        "Sağ üstteki ⋮ menüsüne dokun.",
+        "«Uygulamayı yükle»ye dokun — eski Chrome sürümleri buna «Ana ekrana ekle» diyor.",
+        "Onayla."
+      ],
+      "stepsAlt": "Çizgiyle çizilmiş bir Android telefon; Chrome'un sağ üstündeki üç nokta menüsü belirgin.",
+      "installNote": "Samsung Internet, Edge ve Firefox da bunu yapabiliyor; madde aynı menüde biraz farklı bir adla duruyor.",
+      "getLabel": "Ne alıyorsun",
+      "getTitle": "Telefon boyunda bir Tomi, içinde her şeyiyle",
+      "getPoints": [
+        "Yüz tam boyutta, 215 ifadenin hepsi ve takabileceğin 15 kafa.",
+        "Sesli konuş: telefon dinler ve cevap verir, klavyeye elini sürmezsin.",
+        "Ekrana iki kez dokun, yalnızca ses moduna geç — arayüz kaybolur, geriye dinleyen bir yüz kalır."
+      ]
+    },
+    "windows": {
+      "name": "Windows",
+      "short": "Chrome ya da Edge'de tek tık.",
+      "title": "Windows'ta Tomi",
+      "description": "Tomi'yi Chrome ya da Edge'den tek tıkla kur. Başlat menüsünde bir girdi ve kendi penceresi olur, sekme çubuğu ve adres çubuğu olmadan.",
+      "headline": "Tek tık ve kendi penceresi",
+      "headlineTail": "oluyor.",
+      "lede": "Masaüstünde Tomi istediği yeri alır: sekme çubuğu olmayan kendi penceresi, Başlat menüsünde bir girdi ve sen çalışırken sana göz kulak olacak kadar büyük bir yüz.",
+      "installLabel": "Kurulum",
+      "installTitle": "Chrome ya da Edge'den kur",
+      "installLede": "Adres çubuğunda tek tık. Başlat menüsünde bir girdi ve kendi penceresi olur.",
+      "steps": [
+        "{domain} adresini Chrome ya da Edge'de aç.",
+        "Adres çubuğunun sağ ucuna bak — kurulum simgesi orada, oklu bir monitör.",
+        "Ona tıkla, sonra «Yükle»ye tıkla.",
+        "Başlat menüsünde görünür, oradan görev çubuğuna sabitlenebilir."
+      ],
+      "stepsAlt": "Çizgiyle çizilmiş bir masaüstü tarayıcı penceresi; adres çubuğunun sağ ucundaki kurulum simgesi belirgin.",
+      "installNote": "Simge yoksa aynı komut ⋮ menüsünde: Chrome bunu «Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle» altına, Edge «Uygulamalar → Bu siteyi uygulama olarak yükle» altına koyar.",
+      "getLabel": "Ne alıyorsun",
+      "getTitle": "Masa boyunda bir Tomi",
+      "getPoints": [
+        "Kendi penceresi, sabitlenebilir — bir köşede açık bırak, o kendi işine bakar.",
+        "Bölünmüş yerleşim: bir yanda yüz, öbür yanda bir zamanlayıcı, bir çizim defteri ya da bir ateş.",
+        "Ayarlanacak bütün bir tüp: tarama çizgileri, nokta biçimi, hale."
+      ]
+    },
+    "mac": {
+      "name": "macOS",
+      "short": "Safari'de tek menü maddesi.",
+      "title": "macOS'ta Tomi",
+      "description": "Tomi'yi Safari'den Dock'a ekle. Kendi simgesi, kendi penceresi — ve içinde uygulamanın tamamı.",
+      "headline": "Tek menü maddesi ve senin Dock'unda",
+      "headlineTail": "yaşıyor.",
+      "lede": "Mac'te Tomi istediği yeri alır: kendi penceresi, Dock'ta bir simge ve sen çalışırken sana göz kulak olacak kadar büyük bir yüz.",
+      "installLabel": "Kurulum",
+      "installTitle": "Dock'a ekle",
+      "installLede": "Safari bir web uygulamasını kendi simgesi ve kendi penceresiyle Dock'a koyar.",
+      "steps": [
+        "{domain} adresini Safari'de aç.",
+        "Menü çubuğundan Dosya → Dock'a Ekle'yi seç.",
+        "Adı onayla ve Ekle'ye tıkla.",
+        "Dock'tan, kendi penceresinde açılır."
+      ],
+      "stepsAlt": "Çizgiyle çizilmiş bir macOS menü çubuğu ve penceresi; Dosya menüsü belirgin.",
+      "installNote": "«Dock'a Ekle» Safari 17 veya üstünü, yani macOS Sonoma ve sonrasını ister. Chrome ya da Edge'de tam olarak Windows'taki gibi çalışır: adres çubuğunun sonundaki kurulum simgesi.",
+      "getLabel": "Ne alıyorsun",
+      "getTitle": "Masa boyunda bir Tomi",
+      "getPoints": [
+        "Kendi penceresi, sabitlenebilir — bir köşede açık bırak, o kendi işine bakar.",
+        "Bölünmüş yerleşim: bir yanda yüz, öbür yanda bir zamanlayıcı, bir çizim defteri ya da bir ateş.",
+        "Ayarlanacak bütün bir tüp: tarama çizgileri, nokta biçimi, hale."
+      ]
+    }
+  },
+  "notify": {
+    "title": "{platform} için yerel uygulamayı da ister misin?",
+    "body": "Kurulacak bir tane çıktığı gün, tek bir e-posta. Başka hiçbir şey, asla.",
+    "label": "E-posta adresi",
+    "placeholder": "sen@ornek.com",
+    "button": "Bir kez haber ver",
+    "sending": "Gönderiliyor…",
+    "privacy": "Sadece o tek mesaj için saklanır ve başka hiçbir şey için kullanılmaz. Bülten yok, analitik yok, üçüncü taraf yok.",
+    "noJs": "Bu form JavaScript istiyor ve JavaScript kapalı. Hiçbir şey gönderemeyecek bir form göstermektense burada hiçbir şey yok.",
+    "ok": "Tamam. Kurulacak bir şey çıktığı gün tek bir e-posta.",
+    "errInvalid": "Bu bir e-posta adresine benzemiyor.",
+    "errRate": "Çok fazla deneme. Birkaç dakika sonra tekrar dene.",
+    "errGeneric": "Geçmedi. Bir dakika sonra tekrar dene."
+  },
+  "footer": {
+    "note": "Bu sitedeki her yüz, uygulamanın kendi ekranından alınmış bir kayıt ya da görüntüdür. Burada sayfa için çizilmiş hiçbir şey ve hiçbir maket yok.",
+    "made": "Vladimir Mihalevich'in kişisel projesi."
+  }
+}
