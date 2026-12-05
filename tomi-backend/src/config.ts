@@ -84,6 +84,14 @@ export const config = {
   jwtAdminTtl: process.env.JWT_ADMIN_TTL ?? '12h',
 
   /**
+   * The edge's passkey sign-in sends `edgeToken` (X-NW-Edge) on tomi-admin once the owner is
+   * signed in; /api/edge-token then hands out an admin token for `edgeAdminEmail`, so the
+   * panel needs no password. Shorter than 32 characters or unset: off.
+   */
+  edgeToken: process.env.TOMI_EDGE_TOKEN ?? '',
+  edgeAdminEmail: (process.env.TOMI_EDGE_ADMIN_EMAIL ?? '').toLowerCase(),
+
+  /**
    * How many reverse proxies sit in front of this process.
    *
    * Express counts hops from the socket inward and takes the client IP from that position

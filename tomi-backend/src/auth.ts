@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from './config.js';
 import { one, q } from './db/pool.js';
@@ -227,4 +228,34 @@ export function isDisposableEmailDomain(email: string): boolean {
     if (DISPOSABLE_EMAIL_DOMAINS.has(labels.slice(i).join('.'))) return true;
   }
   return false;
+}
+
+const digest = (s: string): Buffer => createHash('sha256').update(s).digest();
+
+/** True when the request carries the edge's secret, i.e. the owner signed in with a passkey. */
+export function fromEdge(req: Request): boolean {
+  const secret = config.edgeToken;
+  const given = req.headers['x-nw-edge'];
+  if (secret.length < 32 || typeof given !== 'string') return false;
+  return timingSafeEqual(digest(given), digest(secret));
+}
+
+/**
+ * An ordinary admin token for the edge's admin account. Everything after it is the normal
+ * JWT path, so audit rows name a real user and revocation still works.
+ */
+export async function edgeToken(req: Request, res: Response): Promise<void> {
+  if (!fromEdge(req) || !config.edgeAdminEmail) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+  const u = await one<{ id: number; email: string; role: 'user' | 'admin'; token_version: number }>(
+    `SELECT id, email, role, token_version FROM users WHERE email = $1 AND role = 'admin' AND NOT disabled`,
+    [config.edgeAdminEmail],
+  );
+  if (!u) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+  res.set('Cache-Control', 'no-store').json({ token: signToken(u) });
 }

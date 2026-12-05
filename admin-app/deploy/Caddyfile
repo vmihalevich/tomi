@@ -1,11 +1,11 @@
 # Internal Caddy for tomi-admin: serve the built panel, proxy the API to the backend.
 #
-# handle_path strips one "/api" prefix, so a request the panel makes to /api/admin/stats
-# arrives at the backend as /api/admin/stats — the same path it serves in development.
+# `handle`, not `handle_path`: the backend serves its routes under /api, so the path must
+# arrive unchanged.
 :80 {
 	encode zstd gzip
 
-	handle_path /api/* {
+	handle /api/* {
 		reverse_proxy tomi-backend:3580
 	}
 

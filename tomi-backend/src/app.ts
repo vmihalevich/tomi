@@ -4,7 +4,7 @@ import { config } from './config.js';
 import { pool } from './db/pool.js';
 import { log, requestLog } from './log.js';
 import { ipRateLimit } from './ratelimit.js';
-import { authenticate, requireAdmin, requireConfirmed } from './auth.js';
+import { authenticate, edgeToken, requireAdmin, requireConfirmed } from './auth.js';
 import { authRouter } from './routes/auth.js';
 import { chatRouter } from './routes/chat.js';
 import { memoryRouter } from './routes/memory.js';
@@ -108,6 +108,7 @@ export function createApp(opts: { isReady?: () => boolean } = {}): express.Expre
   // The admin mount goes first: on a shared prefix express runs both, so with '/api' ahead
   // of it every admin request authenticated twice, and the comment above was quietly false.
   app.use('/api/admin', authenticate, requireAdmin, adminRouter);
+  app.post('/api/edge-token', (req, res, next) => void edgeToken(req, res).catch(next));
   app.use('/api', authRouter);
   // telemetry is deliberately outside `authenticate`: counting the people who have not
   // signed in is half of what it is for

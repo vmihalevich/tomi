@@ -214,8 +214,25 @@ function shell(): void {
   repaint();
 }
 
+let edgeTried = false;
+
+/**
+ * Behind the edge's passkey sign-in the backend hands out an admin token by itself, so the
+ * password form is only for direct access. Tried once per page load.
+ */
+async function edgeSignIn(): Promise<boolean> {
+  if (edgeTried) return false;
+  edgeTried = true;
+  try {
+    token.set((await api<{ token: string }>('/api/edge-token', { method: 'POST' })).token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function boot(): Promise<void> {
-  if (!token.get()) {
+  if (!token.get() && !(await edgeSignIn())) {
     loginView();
     return;
   }
