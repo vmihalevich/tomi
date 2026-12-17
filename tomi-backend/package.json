@@ -14,7 +14,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "smoke": "tsx src/scripts/smoke.ts",
-    "smoke:pg": "tsx src/scripts/smoke-pg.ts"
+    "smoke:pg": "tsx src/scripts/smoke-pg.ts",
+    "eval": "tsx src/scripts/eval.ts"
   },
   "engines": {
     "node": ">=22"

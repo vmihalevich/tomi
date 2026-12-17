@@ -59,7 +59,7 @@ export function voicesForLang(): SpeechSynthesisVoice[] {
   return cache.filter((v) => v.lang.replace('_', '-').slice(0, 2).toLowerCase() === code);
 }
 
-function chooseVoice(): SpeechSynthesisVoice | null {
+export function chooseVoice(): SpeechSynthesisVoice | null {
   const usable = voicesForLang();
   if (!usable.length) return null;
   const saved = usable.find((v) => v.voiceURI === S.voices.browser);
@@ -67,8 +67,12 @@ function chooseVoice(): SpeechSynthesisVoice | null {
   // exact tag first (pt-BR over pt-PT for a Brazilian tag), then whatever the platform
   // marked as its own default for the language
   const tag = langTag().toLowerCase();
+  const exact = usable.filter((v) => v.lang.replace('_', '-').toLowerCase() === tag);
+  // Chrome's own voices sound better than the installed ones but are synthesised online
+  const online = navigator.onLine ? exact.find((v) => v.name.startsWith('Google')) : undefined;
   return (
-    usable.find((v) => v.lang.replace('_', '-').toLowerCase() === tag) ??
+    online ??
+    exact[0] ??
     usable.find((v) => v.default) ??
     usable[0]
   );

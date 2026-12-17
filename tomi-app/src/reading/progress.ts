@@ -135,10 +135,13 @@ const notify = (): void => {
 
 export const readingMax = (): number => readerBand().max;
 
-/** The current base: the stored one, or the age default while none is set. */
+/** Where an unmeasured reader starts; the younger age bands start lower still. */
+const START_WPM = 70;
+
+/** The current base: the stored one, or the starting speed while none is set. */
 export function readingBase(): number {
   const band = readerBand();
-  return S.readWpm > 0 ? clampBase(S.readWpm, band.max) : band.start;
+  return S.readWpm > 0 ? clampBase(S.readWpm, band.max) : Math.min(START_WPM, band.start);
 }
 
 export function readingView(): ReadView {

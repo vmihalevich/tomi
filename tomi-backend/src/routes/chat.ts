@@ -11,7 +11,7 @@ import { replyText } from '../ai/reply.js';
 import { buildSystemPrompt, buildTurnContext, withTurnContext, type PromptParts } from '../ai/prompt.js';
 import {
   InitiativeBody, INITIATIVE_DAILY_MAX, INITIATIVE_MAX_OUT,
-  initiativeInstruction, initiativeMessages, initiativesToday, recallFacts, tidyTurns,
+  initiativeInstruction, initiativeMessages, initiativesToday, recallFacts, tidyTurns, type RecallPick,
 } from '../ai/initiative.js';
 import { promptChars, estimateTokens } from '../ai/tokens.js';
 import { attachImage, MAX_IMAGE_B64, VISION_IMAGE_TOKENS } from '../ai/vision.js';
@@ -200,7 +200,10 @@ chatRouter.post('/chat', async (req, res) => {
     memory: mem.memory,
     summaries: mem.summaries,
     working: mem.working,
-    recent: mem.recent,
+    // an initiative has its own pick (below); offering these too would spend them unasked
+    recent: init ? undefined : mem.recent,
+    clock: { timezone: mem.profile.timezone ?? body.tz ?? null, lastTalkAt: mem.lastTalkAt, fresh: mem.fresh },
+    history: body.messages,
     voice: body.voice,
     needs: body.needs,
     seeing,
@@ -208,12 +211,13 @@ chatRouter.post('/chat', async (req, res) => {
     userText: lastUser,
   };
   const promptFor = (tools: ToolDef[]): string => buildSystemPrompt({ ...parts, tools: tools.map((t) => t.name) });
-  let facts: string[] = [];
+  let facts: RecallPick[] = [];
   if (init?.kind === 'recall' && mem.memoryMode !== 'off') {
     facts = await recallFacts(userId).catch(() => []);
   }
+  const offeredIds = init ? facts.map((f) => f.id) : mem.offeredIds;
   const messages: ChatMessage[] = tidyTurns(init
-    ? initiativeMessages(body.messages, buildTurnContext(parts), initiativeInstruction(init, facts))
+    ? initiativeMessages(body.messages, buildTurnContext(parts), initiativeInstruction(init, facts.map((f) => f.text)))
     : withTurnContext(body.messages, buildTurnContext(parts)));
   if (seeing) attachImage(messages, { mime: 'image/jpeg', data: body.image! });
   const imageTokens = seeing ? VISION_IMAGE_TOKENS : 0;
@@ -416,7 +420,7 @@ chatRouter.post('/chat', async (req, res) => {
     // Extraction runs after the response is on its way out — the user is not waiting on it,
     // and a failure here must never turn a delivered reply into an error.
     sw.lap('persist');
-    if (sessionId) void afterTurn(userId, sessionId, mem.factIds, !init && body.messages.length > 2, !init);
+    if (sessionId) void afterTurn(userId, sessionId, init ? [...mem.factIds, ...offeredIds] : mem.factIds, offeredIds, !init && body.messages.length > 2, !init);
 
     if (!init) void recordEvent({ req, kind: 'message', userId, sessionId });
     if (body.needs) {
@@ -498,11 +502,12 @@ async function afterTurn(
   userId: number,
   sessionId: number,
   factIds: number[],
+  offeredIds: number[],
   useful: boolean,
   extract: boolean,
 ): Promise<void> {
   try {
-    await noteRecall(factIds, sessionId);
+    await noteRecall(factIds, sessionId, offeredIds);
     // the user kept talking after a reply built on these facts: weak, free evidence that
     // recalling them was the right call
     if (useful) await markUseful(sessionId);

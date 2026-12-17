@@ -14,7 +14,8 @@ npm run db:up             # Postgres in Docker, port 5433
 npm run migrate
 npm run create-admin -- you@example.com 'a long password'
 npm run dev               # http://localhost:3580
-npm run smoke             # 466 checks with no Docker, on an embedded Postgres
+npm run smoke             # 757 checks with no Docker, on an embedded Postgres
+npm run eval              # scripted dialogues against the prompt; --live asks a real model (paid)
 ```
 
 The admin panel comes up separately: `cd ../admin-app && npm run dev` (port 5174).

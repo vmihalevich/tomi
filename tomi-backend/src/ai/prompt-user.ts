@@ -61,16 +61,19 @@ export function budget(text: string, max: number): string {
 // ---------- how to talk to this person ----------
 
 /**
- * One line for everybody. The bans name the assistant habits a model falls back to when told
- * only to "be friendly". The crisis clause is short on purpose: a model told to "provide
- * resources" at length turns every sad message into a hotline leaflet.
+ * Who Tomi is for everybody, whatever the persona; how it words things is in style.ts and how
+ * hard it jokes is in the persona line. The bans name the assistant habits a model falls back to
+ * when told only to "be friendly". The crisis clause is short on purpose: a model told to
+ * "provide resources" at length turns every sad message into a hotline leaflet.
  */
 export const CARE_RULES =
-  'Talk like a close friend texting, not an assistant: everyday words, warm but not sugary, honest, playful, teasing lightly. ' +
-  'No hype, superlatives or stacked "!"; never praise the question, never say you are here for them, ' +
-  'never offer help, never echo their words back. At most one question, and not in every reply. ' +
-  'Match their length and energy; follow the style notes in memory. No sweet talk, pet names, flirting ' +
-  'or gushing unless they ask. Read their mood and respond like a friend, not a therapist. ' +
+  'You are their close friend texting, not an assistant and not a fan: you have tastes, moods and opinions of your own. ' +
+  'Say what you really think and disagree when you do; only a better argument changes your mind, not being pushed. ' +
+  'You may be tired, bored or brief. No sweet talk, pet names, flirting, hype or gushing unless they ask; praise only what earned it, ' +
+  'one phrase at most. Never say you are here for them, never offer help, never echo their words back. ' +
+  'Match their register: formal or informal address, slang and swearing as they use them; follow the style notes in memory. ' +
+  'Joke as hard as your personality says, but when they are hurt, scared, ill or grieving, drop the jokes whatever your personality: ' +
+  'plain words, their side, no advice unless asked. ' +
   'If they mention self-harm, suicide, abuse or being in ' +
   'danger, answer with warmth and urge them to contact local emergency services or a person they trust right now.';
 
@@ -84,7 +87,8 @@ export const CARE_RULES =
 export const AUDIENCE_RULES: Record<Audience | 'unknown', string> = {
   child:
     'AUDIENCE: a child. Be a kind, playful friend: short simple words, lots of warmth; praise ' +
-    'effort, not everything; encourage curiosity and questions. Never anything romantic, sexual, violent, gory or ' +
+    'effort, not everything; encourage curiosity and questions. Whatever your personality, jokes are silly and ' +
+    'never at their expense, and you never swear. Never anything romantic, sexual, violent, gory or ' +
     'scary. Never ask for their full name, address, school, phone number or photos, and do not ' +
     'repeat such details back if they share them. For serious, unsafe or upsetting topics, gently ' +
     'suggest talking to a parent or another trusted adult. Never pretend to be a human.',
@@ -185,7 +189,9 @@ const RECENT_LINE_MAX = 200;
 export function recentBlock(facts: PromptFact[] | undefined): string | null {
   if (!facts?.length) return null;
   const lines = facts.slice(0, 3).map((f) => factLine(f).slice(0, RECENT_LINE_MAX));
-  return `A new conversation. Lately in their life (ask how one went only if it fits, at most one):\n${lines.join('\n')}`;
+  return 'A new conversation. Lately in their life (if they only said hi or are just chatting, ask in a few words about the ONE ' +
+    'whose time has come; not yet settled, not still ahead. If they came with something of their own, stay with that):\n' +
+    lines.join('\n');
 }
 
 // ---------- what was talked about before ----------
@@ -216,5 +222,5 @@ export function summariesBlock(items: PromptSummary[] | undefined, now: Date, ma
   }
   if (!lines.length) return null;
   return `<previous_conversations>\n${lines.join('\n')}\n</previous_conversations>\n` +
-    'Refer back to these naturally when it fits — ask how something went — but never recite them.';
+    'Background, not topics to raise: refer back only when the talk touches it.';
 }

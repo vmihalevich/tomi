@@ -1,4 +1,5 @@
 import { save } from '@/settings/store';
+import { t } from '@/i18n';
 import { el } from './dom';
 import { soften } from './soft-case';
 
@@ -13,6 +14,55 @@ export function refreshControls(): void {
 }
 export function onRefresh(fn: () => void): void {
   refreshers.push(fn);
+}
+
+/** Open explanations, by label: some blocks are rebuilt on every refresh and must keep theirs. */
+const openHelp = new Set<string>();
+let helpId = 0;
+
+/** The fold an explanation sits in; the stylesheet animates it open and shut. */
+export function fold(parent: HTMLElement, texts: string[]): HTMLDivElement {
+  const box = el('div', 'chelp', parent);
+  box.id = `help${++helpId}`;
+  const clip = el('div', 'clip', box);
+  for (const s of texts) el('p', 'cnote', clip, s);
+  return box;
+}
+
+export function helpButton(name: string): HTMLButtonElement {
+  const b = el('button', 'qm');
+  b.type = 'button';
+  b.textContent = '?';
+  b.setAttribute('aria-label', name ? `${t('ttHelp')}: ${soften(name)}` : t('ttHelp'));
+  return b;
+}
+
+export function setHelp(b: HTMLButtonElement, box: HTMLElement, on: boolean): void {
+  box.classList.toggle('open', on);
+  b.setAttribute('aria-expanded', String(on));
+  b.setAttribute('aria-controls', box.id);
+}
+
+/**
+ * Put a "?" beside a block's label, with the explanation folded under it.
+ * `block` is whatever holds the `.glabel` — the element `gridSelect` returns, or a box.
+ */
+export function help(block: HTMLElement, ...texts: string[]): HTMLDivElement {
+  const label = block.querySelector<HTMLElement>('.glabel')!;
+  const key = label.textContent ?? '';
+  const b = helpButton(key);
+  label.appendChild(b);
+  const box = fold(block, texts);
+  label.after(box);
+  setHelp(b, box, openHelp.has(key));
+  b.onclick = (e) => {
+    e.preventDefault(); // the button sits in a <label>
+    const on = !box.classList.contains('open');
+    if (on) openHelp.add(key);
+    else openHelp.delete(key);
+    setHelp(b, box, on);
+  };
+  return box;
 }
 
 interface GridItem<T> {

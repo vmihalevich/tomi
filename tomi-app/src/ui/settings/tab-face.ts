@@ -6,7 +6,7 @@ import { HEAD_GROUPS, HEAD_LABEL, SHELL_COUNT, type HeadKey } from '@/face/head-
 import { t } from '@/i18n';
 import { el } from '../dom';
 import { setStatus } from '../status';
-import { toggle, range, gridSelect, onRefresh, refreshControls } from '../controls';
+import { toggle, range, gridSelect, help, onRefresh, refreshControls } from '../controls';
 
 /** FACE: size & layout, visible features, and how alive it acts on its own. */
 export function buildFace(p: HTMLElement): void {
@@ -27,7 +27,7 @@ export function buildFace(p: HTMLElement): void {
   toggle(bhv, t('idleEmotes'), () => S.idleEmotes, (v) => (S.idleEmotes = v));
   toggle(bhv, t('proactiveLbl'), () => S.proactive, (v) => (S.proactive = v));
   toggle(bhv, t('autoSleep'), () => S.autoSleep, (v) => (S.autoSleep = v));
-  el('div', 'cnote', bhv, t('proactiveNote'));
+  help(bhv, t('proactiveNote'));
 
   buildOverlayLayer(p);
   buildLiving(p);
@@ -40,7 +40,7 @@ function buildPrivacy(parent: HTMLElement): void {
   el('label', 'glabel', box, t('privLbl'));
   toggle(box, t('privMic'), () => S.allowMic, (v) => setAllowed('mic', v));
   toggle(box, t('privCam'), () => S.allowCam, (v) => setAllowed('cam', v));
-  el('div', 'cnote', box, t('privNote'));
+  help(box, t('privNote'));
 }
 
 /**
@@ -60,6 +60,7 @@ function buildPrivacy(parent: HTMLElement): void {
 function buildHeadShell(parent: HTMLElement): void {
   const box = el('div', '', parent);
   el('label', 'glabel', box, t('headLbl'));
+  help(box, t('headNote', { n: SHELL_COUNT }));
 
   const pick = (label: string, ids: readonly HeadKey[], cols3: boolean): void => {
     gridSelect(
@@ -76,8 +77,6 @@ function buildHeadShell(parent: HTMLElement): void {
   // rather than as the first robot
   pick('', ['none'], false);
   for (const g of HEAD_GROUPS) pick(t(g.label), g.ids, true);
-
-  el('div', 'cnote', box, t('headNote', { n: SHELL_COUNT }));
 }
 
 /**
@@ -130,7 +129,7 @@ function buildOverlayLayer(parent: HTMLElement): void {
   toggle(fams, count('ovlProps', n.props), () => S.ovlProps, gate((v) => (S.ovlProps = v)));
   toggle(fams, t('ovlActs'), () => S.ovlActs, gate((v) => (S.ovlActs = v)));
 
-  el('div', 'cnote', box, t('ovlNote'));
+  help(box, t('ovlNote'));
 }
 
 /**
@@ -139,8 +138,6 @@ function buildOverlayLayer(parent: HTMLElement): void {
  *
  * Separate controls rather than one, because they answer unrelated objections and folding
  * them together would mean somebody who does not want to be watched also loses the drawings.
- * The senses sit below the local-only note on purpose: weather goes over the network and the
- * microphone is a permission, so neither belongs under "nothing leaves the device".
  * The gaze switch in particular earns its place twice: "it follows my mouse" is a real thing
  * to dislike, and it is the switch you want before recording the screen.
  *
@@ -178,13 +175,12 @@ function buildLiving(parent: HTMLElement): void {
     delay.style.pointerEvents = S.autoSleep ? '' : 'none';
   });
 
-  el('div', 'cnote', box, t('livNote'));
-
   toggle(box, t('livWeather'), () => S.senseWeather, (v) => {
     S.senseWeather = v;
     if (v) askLocation();
   });
-  toggle(box, t('livSound'), () => S.senseSound, (v) => {
+  // shown on only while the microphone is allowed: without it nothing is being listened to
+  toggle(box, t('livSound'), () => S.senseSound && S.allowMic, (v) => {
     S.senseSound = v;
     // listening to the room is a use of the microphone, so asking for it is the user's yes
     if (v) {
@@ -192,7 +188,7 @@ function buildLiving(parent: HTMLElement): void {
       void askMic();
     }
   });
-  el('div', 'cnote', box, t('livSenseNote'));
+  help(box, t('livNote'), t('livSenseNote'));
 }
 
 /**

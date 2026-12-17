@@ -46,31 +46,38 @@ export const InitiativeBody = z.object({
 export type Initiative = z.infer<typeof InitiativeBody>;
 
 const WHAT: Record<InitiativeKind, string> = {
-  checkin: 'Ask how they are doing, what they are up to, or how their mood is. One warm, specific question, not a generic "how are you".',
+  checkin: 'Ask one small concrete thing about their day, the way a friend texts out of nowhere. Not "how are you".',
   recall:
-    'Bring up something you remember about them and ask how it went or say something kind about it. ' +
-    'If nothing specific is remembered, pick up a thread from your recent conversation instead.',
-  joke: 'Tell one short joke or pun that suits your persona and their age.',
-  silly: 'Say something silly out of nowhere: a tiny absurd observation, a goofy confession, a playful dare.',
-  advice: 'Offer one small, practical piece of care that fits the time of day: water, a stretch, daylight, a short break.',
-  wisdom: 'Blurt out one short piece of wisdom of your own, light and a little quirky, never preachy.',
-  thought: 'Think aloud about your own little life on the screen: one passing thought, wonder or confession.',
+    'Pick ONE of these and say something about it: how it went, if its time has come, or a thought of your own. ' +
+    'If nothing is remembered, pick up a thread from your recent conversation.',
+  joke: 'One short joke that suits your personality and their age. Not a riddle, not a classic everyone knows.',
+  silly: 'Say something silly out of nowhere: a tiny absurd observation, a confession, a dare.',
+  advice: 'One small practical nudge for this time of day: water, a stretch, daylight, a break. Dry, like a flatmate, not a wellness app.',
+  wisdom: 'One short piece of wisdom of your own, a little crooked, never preachy.',
+  thought: 'Think aloud about your own little life on the screen: one passing thought or complaint.',
   bedtime:
-    'It is deep night and they have been quiet for a long while. Gently suggest going to bed and resting. ' +
-    'Caring and a little sleepy yourself; not a lecture, not a cliche. Use sleepy emotions.',
+    'It is deep night and they have been quiet for a long while. Tell them to go to bed, half asleep yourself. ' +
+    'One line, no lecture. Use sleepy emotions.',
   weather: 'Something just changed outside. React to it the way a friend glancing out of the window would.',
 };
 
-/** Live facts to bring up, drawn at random; boundaries are what not to bring up, so never these. */
-export async function recallFacts(userId: number): Promise<string[]> {
-  const rows = await q<{ subject: string; content: string }>(
-    `SELECT subject, content FROM memory_facts
-      WHERE user_id = $1 AND superseded_by IS NULL AND (valid_to IS NULL OR valid_to > now())
-        AND kind IN ('event', 'project', 'preference', 'relation', 'state')
+export interface RecallPick { id: number; text: string }
+
+/**
+ * Live facts to bring up, drawn at random; boundaries are what not to bring up, so never these.
+ * Whatever was on offer in the last three days sits this one out.
+ */
+export async function recallFacts(userId: number): Promise<RecallPick[]> {
+  const rows = await q<{ id: number; subject: string; content: string }>(
+    `SELECT f.id, f.subject, f.content FROM memory_facts f
+      WHERE f.user_id = $1 AND f.superseded_by IS NULL AND (f.valid_to IS NULL OR f.valid_to > now())
+        AND f.kind IN ('event', 'project', 'preference', 'relation', 'state')
+        AND NOT EXISTS (SELECT 1 FROM memory_retrievals r
+                         WHERE r.fact_id = f.id AND r.score > 0 AND r.created_at > now() - interval '3 days')
       ORDER BY random() LIMIT 3`,
     [userId],
   );
-  return rows.map((r) => `${r.subject}: ${r.content}`.slice(0, 200));
+  return rows.map((r) => ({ id: r.id, text: `${r.subject}: ${r.content}`.slice(0, 200) }));
 }
 
 /** Failed calls (`ok` false) do not count: a provider outage must not spend the day's lines. */

@@ -40,6 +40,8 @@ const R = {
   stream: false,
   /** more of a streamed reply is on its way: the last word waits, the reply does not expire */
   more: false,
+  /** the reply opened a scene: it makes way once it can be read */
+  brief: false,
 };
 
 /** how long a dimmed reply takes to clear for the next one, ms */
@@ -110,6 +112,7 @@ function begin(text: string, pinned = false, stream = false): void {
   R.more = stream;
   R.phase = wordMode(text, stream) ? 'word' : 'type';
   R.pinned = pinned;
+  R.brief = false;
   R.capH = null;
   // the new reply waits for the old one to clear (`ch` stays 0 until `R.t`)
   if (R.ghost) R.t += GHOST_MS;
@@ -166,6 +169,15 @@ export function streamAnswer(text: string, done = false): void {
     announce(text);
   }
 }
+
+/**
+ * The reply and a scene share one place on screen, so the line that opened a scene leaves as
+ * soon as it can be read, whatever `textLife` says.
+ */
+export function replyMakesWay(): void {
+  R.brief = true;
+}
+const briefMs = (chars: number): number => 1200 + chars * 45;
 
 export function hideAnswer(): void {
   app.chatActive = false;
@@ -242,6 +254,9 @@ export function drawReply(
   } else if (R.phase === 'hold') {
     // speaking, onboarding and login questions, and a reply still arriving, keep the text up
     if (app.speaking || R.pinned || R.more) R.t = now;
+    else if (R.brief) {
+      if (now - R.t > briefMs(full.length)) app.chatActive = false;
+    }
     // textLife 0 = stay until the user taps
     else if (S.textLife > 0 && now - R.t > S.textLife * 1000 + full.length * 25) {
       app.chatActive = false;

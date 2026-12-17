@@ -2,7 +2,8 @@ import { q, one } from '../db/pool.js';
 import { callProvider, redactSecrets } from '../ai/providers.js';
 import { modelForUser, reserve, settle } from '../billing.js';
 import { log } from '../log.js';
-import { rememberFacts, looksSecret, type FactCandidate, type FactKind } from './facts.js';
+import { clockLine } from '../ai/clock.js';
+import { liveFacts, rememberFacts, looksSecret, type FactCandidate, type FactKind } from './facts.js';
 import {
   getProfile, updateProfile, audienceFor, validBirthDate, canonicalTimezone, oneLine, LIMITS,
   type ProfilePatch, type UserProfile,
@@ -28,6 +29,8 @@ import { summarizeOnClose } from './summaries.js';
 const WINDOW_TURNS = 6;
 const MIN_CHARS = 200;
 const MAX_WINDOW_CHARS = 6000;
+/** subjects named to the extractor so an outcome can replace the plan it belongs to */
+const OPEN_THREADS_MAX = 8;
 
 const KINDS: FactKind[] = ['identity', 'preference', 'relation', 'project', 'event', 'boundary', 'state', 'style'];
 
@@ -50,16 +53,19 @@ export const SYSTEM = [
   'RULES:',
   `- kind is one of: ${KINDS.join(', ')}.`,
   '- identity: name, age, location, language. preference: likes and dislikes about things.',
-  '  relation: people and pets in their life. project: work, study, goals. event: something that happened, with when.',
+  '  relation: people and pets in their life. project: work, study, goals. event: something that happened or is coming,',
+  '  always with the calendar date written out in the content ("Interview at a bank on 2026-03-12"), never "tomorrow".',
   '  boundary: subjects they asked you NOT to raise — always extract these, they matter most.',
   '  state: mood or situation that will not be true next week.',
-  '  style: how they write and want to be talked to — tone, formality, reply length, emoji, humour,',
-  '  what cheers them up. Subject is a short label ("tone", "reply length", "cheers up").',
+  '  style: how they write and want to be talked to. A habit that shows several times or a direct request, not one message.',
+  '  Subject is one of: "tone", "address" (formal or informal), "reply length", "emoji", "swearing", "humour",',
+  '  "running joke" (a joke the two of you share), "lands well", "annoys", "cheers up".',
   '- One statement per fact. Never combine two things with "and".',
   '- Record what stays true, not what was said. "Asked about the weather" is not a fact.',
   '- temporal: "permanent" for things that do not expire, "until" with an ISO date in valid_to for',
   '  anything with an end ("on holiday until the 10th"), "session" for a mood or a current task.',
-  '- replaces: true when this contradicts something the user told you before.',
+  '- replaces: true when this contradicts or finishes something known before: they told how the interview went, so the',
+  '  outcome replaces it. Use the same subject; "Open threads" lists the subjects in use.',
   '- A date of birth is special: kind "identity", subject exactly the English word "birthday",',
   '  and content STARTING with the date as YYYY-MM-DD, or --MM-DD when the year is unknown',
   '  ("--04-12, said in passing"). The client reads that date to wish them a happy birthday,',
@@ -87,7 +93,13 @@ export const SYSTEM = [
 /** Appended when the user is known to be a child: what must not be kept at all. */
 const CHILD_RULE =
   'The user is a child. Never extract their full name, address, school, phone number or photos, ' +
-  'and leave profile.location empty.';
+  'and leave profile.location empty. For style keep only tone, reply length and what cheers them up.';
+
+/** Style subjects a child's memory does without, whatever the model returned. */
+const CHILD_STYLE_DENY = /^(?:address|swearing|running joke|lands well|annoys)$/i;
+
+/** An event stays alive this long past its date: that is when a friend asks how it went. */
+const AFTERMATH_MS = 7 * 86_400_000;
 
 interface Extracted {
   facts: {
@@ -216,19 +228,25 @@ function isoOrNull(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-export function toCandidates(e: Extracted): FactCandidate[] {
+export function toCandidates(e: Extracted, opts: { child?: boolean } = {}): FactCandidate[] {
   const out: FactCandidate[] = [];
   for (const f of e.facts.slice(0, 12)) {
     const kind = KINDS.includes(f.kind as FactKind) ? (f.kind as FactKind) : null;
     if (!kind || typeof f.content !== 'string' || typeof f.subject !== 'string') continue;
     if (!f.content.trim() || !f.subject.trim()) continue;
+    if (opts.child && kind === 'style' && CHILD_STYLE_DENY.test(f.subject.trim())) continue;
 
     // A "session" fact is short-term by definition: it belongs to the working state, and
     // giving it a few hours of validity keeps it out of the long-term store even if the
     // model insisted it was a fact.
     const temporal = String(f.temporal ?? 'permanent');
     let validTo: string | null = null;
-    if (temporal === 'until') validTo = isoOrNull(f.valid_to);
+    if (temporal === 'until') {
+      validTo = isoOrNull(f.valid_to);
+      if (validTo && (kind === 'event' || kind === 'project')) {
+        validTo = new Date(Date.parse(validTo) + AFTERMATH_MS).toISOString();
+      }
+    }
     else if (temporal === 'session' || kind === 'state') {
       validTo = new Date(Date.now() + 6 * 3600_000).toISOString();
     }
@@ -266,7 +284,7 @@ async function applyExtractedProfile(
   }
 }
 
-interface Turn { role: string; content: string; id: number }
+interface Turn { role: string; content: string; id: number; created_at: Date | string }
 
 /**
  * Extract from whatever part of a session has not been read yet.
@@ -299,7 +317,7 @@ export async function extractSession(
   if (s.memory_mode === 'off') return { ran: false };
 
   const turns = await q<Turn>(
-    `SELECT id, role, content FROM messages
+    `SELECT id, role, content, created_at FROM messages
       WHERE session_id = $1 AND id > $2 ORDER BY id LIMIT 40`,
     [sessionId, s.extracted_upto],
   );
@@ -324,7 +342,13 @@ export async function extractSession(
   const child = audienceFor(profile) === 'child';
   // the stable instructions stay the system prompt; what varies per user rides in the message
   const system = child ? `${SYSTEM}\n- ${CHILD_RULE}` : SYSTEM;
-  const messages = [{ role: 'user' as const, content: `${knownProfileLine(profile)}\n\nConversation:\n${transcript}` }];
+  // the day they talked, not the day of this call: a deferred extraction may run a week later
+  const when = clockLine({ timezone: profile?.timezone ?? null }, new Date(turns[turns.length - 1].created_at));
+  const threads = (await liveFacts(userId, ['event', 'project'])).slice(0, OPEN_THREADS_MAX).map((f) => f.subject);
+  const head = [
+    when, knownProfileLine(profile), threads.length && `Open threads: ${[...new Set(threads)].join('; ')}.`,
+  ].filter(Boolean).join('\n');
+  const messages = [{ role: 'user' as const, content: `${head}\n\nConversation:\n${transcript}` }];
 
   let held;
   try {
@@ -367,7 +391,7 @@ export async function extractSession(
     // 'important' keeps facts only; the other modes keep the working state too, which is
     // per-session context rather than anything durable.
     const working = s.memory_mode === 'important' ? null : parsed.working ?? null;
-    const candidates = toCandidates(parsed);
+    const candidates = toCandidates(parsed, { child });
     const stats = await rememberFacts(userId, candidates, sessionId);
     await applyExtractedProfile(userId, parsed.profile, candidates, child);
 
@@ -410,8 +434,8 @@ export async function extractSession(
  * same trade extractSession already makes when it is out of credits.
  */
 export async function closeIdleSessions(afterMinutes = 30, limit = 20): Promise<number> {
-  const stale = await q<{ id: number; user_id: number; working_state: any }>(
-    `SELECT id, user_id, working_state FROM sessions
+  const stale = await q<{ id: number; user_id: number }>(
+    `SELECT id, user_id FROM sessions
       WHERE ended_at IS NULL AND last_activity_at < now() - ($1 || ' minutes')::interval
       ORDER BY last_activity_at LIMIT $2`,
     [afterMinutes, limit],
@@ -427,7 +451,9 @@ export async function closeIdleSessions(afterMinutes = 30, limit = 20): Promise<
     }
 
     try {
-      const loops: string[] = Array.isArray(s.working_state?.open_loops) ? s.working_state.open_loops : [];
+      // read after the final extraction: it may have added a promise or closed one
+      const ws = (await one<{ working_state: any }>('SELECT working_state FROM sessions WHERE id = $1', [s.id]))?.working_state;
+      const loops: string[] = Array.isArray(ws?.open_loops) ? ws.open_loops : [];
       if (loops.length) {
         await rememberFacts(
           s.user_id,

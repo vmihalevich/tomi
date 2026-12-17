@@ -18,7 +18,6 @@ export function buildSystem(p: HTMLElement): void {
   );
   gridSelect(p, t('fps'), [{ k: 30, l: '30' }, { k: 60, l: '60' }, { k: 0, l: t('max') }],
     () => S.fpsCap, (v) => (S.fpsCap = v), true);
-  el('div', 'cnote', p, t('tapHint'));
 
   // export / import — provider keys and auth tokens are excluded by EXPORT_KEYS
   const row = el('div', 'gs-grid', p);

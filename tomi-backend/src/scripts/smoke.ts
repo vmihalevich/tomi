@@ -15,6 +15,8 @@ const PORT = Number(process.env.SMOKE_PGLITE_PORT) || 55432;
 process.env.DATABASE_URL = `postgres://postgres:postgres@localhost:${PORT}/postgres`;
 process.env.JWT_SECRET = 'smoke-test-secret';
 process.env.NODE_ENV = 'test';
+// dotenv fills in whatever is unset, so a local .env would hand back the keys cleared below
+process.env.DOTENV_CONFIG_PATH = join(dirname(fileURLToPath(import.meta.url)), 'no-such.env');
 // where a confirmation click is sent; the assertion below is that it is *this* and never
 // the CORS default, which in production would be a localhost the reader does not run
 process.env.PUBLIC_APP_URL = 'https://app.test';
@@ -1544,6 +1546,10 @@ async function main(): Promise<void> {
   // ---- Tomi's needs: the turn-context line, the cross-device store (smoke-needs.ts) ----
   const { needsSuite } = await import('./smoke-needs.js');
   await needsSuite(check, call);
+
+  // ---- the clock, how they write, unfinished threads (smoke-human.ts) ----
+  const { humanSuite } = await import('./smoke-human.js');
+  await humanSuite(check, call);
 
   // ---- camera frames: dialects, the vision flag, reserve, transcript (smoke-vision.ts) ----
   const { visionSuite } = await import('./smoke-vision.js');

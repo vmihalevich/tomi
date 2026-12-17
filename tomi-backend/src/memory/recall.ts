@@ -25,6 +25,8 @@ import type { PromptFact } from '../ai/prompt-user.js';
 
 const RRF_K = 60;
 const CANDIDATES = 40;
+/** how many conversations may open with the same unfinished thread on offer */
+const THREAD_OFFERS_MAX = 2;
 
 export interface RecalledFact extends FactRow {
   score: number;
@@ -154,8 +156,11 @@ export function isSmallTalk(message: string): boolean {
   return words.length > 0 && words.length <= 4 && words.every((w) => PHATIC.has(w));
 }
 
-/** Facts that are always in the prompt: who the user is, how to talk to them, what not to bring up. */
-export async function alwaysOnFacts(userId: number, limit = 14): Promise<FactRow[]> {
+/**
+ * Facts that are always in the prompt: who the user is, how to talk to them, what not to bring up.
+ * Taken in turn from each kind, so a long list of identity facts cannot crowd out the style ones.
+ */
+export async function alwaysOnFacts(userId: number, limit = 16): Promise<FactRow[]> {
   return q<FactRow>(
     `SELECT id, kind, subject, content, confidence, pinned, valid_from, valid_to,
             superseded_by, last_confirmed_at, use_count, useful_count
@@ -163,7 +168,8 @@ export async function alwaysOnFacts(userId: number, limit = 14): Promise<FactRow
       WHERE user_id = $1 AND superseded_by IS NULL
         AND (valid_to IS NULL OR valid_to > now())
         AND (kind IN ('identity','boundary','style') OR pinned)
-      ORDER BY pinned DESC, kind, last_confirmed_at DESC
+      ORDER BY pinned DESC, (kind = 'boundary') DESC,
+               row_number() OVER (PARTITION BY kind ORDER BY last_confirmed_at DESC), kind
       LIMIT $2`,
     [userId, limit],
   );
@@ -171,34 +177,56 @@ export async function alwaysOnFacts(userId: number, limit = 14): Promise<FactRow
 
 /**
  * What the turn needs from the session and the fact store before it can search, in one round
- * trip: the session's working state (open and owned only) and whether any fact is embedded.
+ * trip: the session's working state (open and owned only), whether any fact is embedded, and
+ * when they last talked. `open` is false for a session that closed while the client kept its id:
+ * to the person that is a new conversation.
  */
 export async function turnState(userId: number, sessionId: number | null): Promise<{
   workingState: any;
   hasEmbeddings: boolean;
+  open: boolean;
+  lastTalkAt: string | null;
 }> {
-  const r = await q<{ working_state: any; has_embeddings: boolean }>(
+  const r = await q<{ working_state: any; has_embeddings: boolean; open: boolean; last_talk: Date | string | null }>(
     `SELECT (SELECT working_state FROM sessions WHERE id = $2 AND user_id = $1) AS working_state,
-            EXISTS (SELECT 1 FROM memory_facts WHERE user_id = $1 AND embedding IS NOT NULL) AS has_embeddings`,
+            EXISTS (SELECT 1 FROM memory_facts WHERE user_id = $1 AND embedding IS NOT NULL) AS has_embeddings,
+            EXISTS (SELECT 1 FROM sessions WHERE id = $2 AND user_id = $1 AND ended_at IS NULL) AS open,
+            (SELECT created_at FROM usage_events
+              WHERE user_id = $1 AND kind = 'chat' AND ok AND NOT pending
+              ORDER BY created_at DESC LIMIT 1) AS last_talk`,
     [userId, sessionId],
   );
-  return { workingState: r[0]?.working_state ?? null, hasEmbeddings: r[0]?.has_embeddings === true };
+  const last = r[0]?.last_talk;
+  return {
+    workingState: r[0]?.working_state ?? null, hasEmbeddings: r[0]?.has_embeddings === true,
+    open: r[0]?.open === true, lastTalkAt: last ? new Date(last).toISOString() : null,
+  };
 }
 
 /**
  * The latest live events, projects and states — what a friend would ask about when a new
  * conversation starts. A month is the horizon: older news is not "lately".
+ *
+ * A thread is offered at most twice and never twice within a day, counted since it was last
+ * confirmed: asking about the same interview every morning is how a memory becomes a nuisance.
  */
 export async function recentLifeFacts(userId: number, limit = 3): Promise<FactRow[]> {
   return q<FactRow>(
-    `SELECT id, kind, subject, content, confidence, pinned, valid_from, valid_to,
-            superseded_by, last_confirmed_at, use_count, useful_count
-       FROM memory_facts
-      WHERE user_id = $1 AND superseded_by IS NULL
-        AND (valid_to IS NULL OR valid_to > now())
-        AND kind IN ('event','project','state')
-        AND last_confirmed_at > now() - interval '30 days'
-      ORDER BY last_confirmed_at DESC
+    `SELECT f.id, f.kind, f.subject, f.content, f.confidence, f.pinned, f.valid_from, f.valid_to,
+            f.superseded_by, f.last_confirmed_at, f.use_count, f.useful_count
+       FROM memory_facts f
+       LEFT JOIN LATERAL (
+         SELECT count(*)::int AS n, max(r.created_at) AS last
+           FROM memory_retrievals r
+          WHERE r.fact_id = f.id AND r.score > 0 AND r.created_at >= f.last_confirmed_at
+       ) o ON true
+      WHERE f.user_id = $1 AND f.superseded_by IS NULL
+        AND (f.valid_to IS NULL OR f.valid_to > now())
+        AND f.kind IN ('event','project','state')
+        AND f.last_confirmed_at > now() - interval '30 days'
+        AND o.n < ${THREAD_OFFERS_MAX}
+        AND (o.last IS NULL OR o.last < now() - interval '20 hours')
+      ORDER BY f.last_confirmed_at DESC
       LIMIT $2`,
     [userId, limit],
   );
@@ -259,15 +287,17 @@ export async function recallForTurn(args: {
  *
  * `use_count` says a fact was recalled; `useful_count` is raised later, when the
  * conversation suggests the recall helped. Ranking uses the ratio, which is how the memory
- * gets better at choosing without anyone labelling anything.
+ * gets better at choosing without anyone labelling anything. `offered` marks the threads put
+ * up for Tomi to ask about (score 1), which recentLifeFacts counts.
  */
-export async function noteRecall(factIds: number[], sessionId: number | null): Promise<void> {
-  if (!factIds.length) return;
-  await q('UPDATE memory_facts SET use_count = use_count + 1 WHERE id = ANY($1)', [factIds]);
+export async function noteRecall(factIds: number[], sessionId: number | null, offered: number[] = []): Promise<void> {
+  const ids = [...new Set(factIds)];
+  if (!ids.length) return;
+  await q('UPDATE memory_facts SET use_count = use_count + 1 WHERE id = ANY($1)', [ids]);
   await q(
     `INSERT INTO memory_retrievals (fact_id, session_id, score)
-     SELECT unnest($1::bigint[]), $2, 0`,
-    [factIds, sessionId],
+     SELECT id, $2, CASE WHEN id = ANY($3::bigint[]) THEN 1 ELSE 0 END FROM unnest($1::bigint[]) AS id`,
+    [ids, sessionId, offered],
   );
 }
 

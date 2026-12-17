@@ -54,25 +54,25 @@ const RETIRED_KEYS = [
 ];
 
 const DEFAULTS: Settings = {
-  theme: 'NEON',
-  res: 0,
-  pix: 'round',
+  theme: 'AMBER',
+  res: 256,
+  pix: 'square',
   bg: true,
-  scan: false,
-  vin: false,
+  scan: true,
+  vin: true,
   glowMode: 'pixels',
   glowCustom: '#35f2d3',
-  pixMode: 'standard',
+  pixMode: 'emotion',
   pixCustom: '#35f2d3',
   textOverlay: true,
-  fpsCap: 60,
+  fpsCap: 0,
 
-  font: 'rubik',
+  font: 'fira',
   lang: '',
   txtScale: 1,
   typeRev: TYPE_REV,
   faceRev: FACE_REV,
-  faceScale: 1,
+  faceScale: 1.5,
   split: true,
   textLife: 7,
   hideText: false,
@@ -81,16 +81,17 @@ const DEFAULTS: Settings = {
   showBrows: true,
   showMouth: true,
   showBlush: true,
-  headBob: false,
+  headBob: true,
   idleEmotes: true,
   proactive: true,
   autoSleep: true,
 
   pointerGaze: true,
-  selfActivity: false,
+  selfActivity: true,
   sleepDelay: 0,
   senseWeather: true,
-  senseSound: false,
+  // heard only once the microphone itself is allowed, see platform/senses.ts
+  senseSound: true,
   allowMic: false,
   allowCam: false,
 
@@ -101,16 +102,16 @@ const DEFAULTS: Settings = {
   ovlActs: true,
 
   readWpm: 0,
-  readMode: 'auto',
+  readMode: 'pacer',
   readAuto: true,
   readLang: 'auto',
-  replyMode: 'type',
+  replyMode: 'word',
 
   soundsOn: true,
   cmdOn: true,
-  voiceOn: false,
+  voiceOn: true,
   voices: { openai: 'nova', google: 'Kore', browser: '' },
-  sttEngine: 'auto',
+  sttEngine: 'browser',
   ttsEngine: 'auto',
 
   memory: [],
@@ -118,7 +119,7 @@ const DEFAULTS: Settings = {
   onboarded: false,
   toured: false,
   userProfile: '',
-  persona: 'default',
+  persona: 'roast',
   affect: null,
   lastHello: '',
   lastLoopFact: 0,
@@ -176,6 +177,9 @@ function load(): Settings {
       migrateType(s, p as Record<string, unknown>);
       migrateFace(s, p);
       for (const k of RETIRED_KEYS) delete (s as unknown as Record<string, unknown>)[k];
+    } else if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      // pinned to the browser recogniser, a browser without one would have no voice input at all
+      s.sttEngine = 'auto';
     }
   } catch {
     /* corrupt payload — fall back to defaults rather than bricking the app */
@@ -186,8 +190,8 @@ function load(): Settings {
   // truthy, so a stored value of "toString" used to pass this check and then throw on the
   // next line down where the palette is destructured — at module-evaluation time, which
   // means the app simply never started. Same for personas and providers.
-  if (!Object.hasOwn(THEMES, s.theme)) s.theme = 'NEON';
-  if (!Object.hasOwn(PERSONAS, s.persona)) s.persona = 'default';
+  if (!Object.hasOwn(THEMES, s.theme)) s.theme = DEFAULTS.theme;
+  if (!Object.hasOwn(PERSONAS, s.persona)) s.persona = DEFAULTS.persona;
   if (!Object.hasOwn(PROVIDERS, s.provider)) s.provider = 'openai';
   if (!FONTS.some((f) => f.k === s.font)) s.font = DEFAULTS.font;
   // A stored resolution the slider no longer offers (the steps under 128 are gone) would render
@@ -203,12 +207,12 @@ function load(): Settings {
   if (!['auto', 'browser', 'server'].includes(s.ttsEngine)) s.ttsEngine = 'auto';
   // 0 is "not set"; anything else is an integer the server would accept (10..1000)
   s.readWpm = Number.isFinite(s.readWpm) && s.readWpm >= 10 ? Math.min(1000, Math.round(s.readWpm)) : 0;
-  if (!(READ_MODES as readonly string[]).includes(s.readMode)) s.readMode = 'auto';
+  if (!(READ_MODES as readonly string[]).includes(s.readMode)) s.readMode = DEFAULTS.readMode;
   if (!(READ_LANGS as readonly string[]).includes(s.readLang)) s.readLang = 'auto';
-  if (!(REPLY_MODES as readonly string[]).includes(s.replyMode)) s.replyMode = 'type';
+  if (!(REPLY_MODES as readonly string[]).includes(s.replyMode)) s.replyMode = DEFAULTS.replyMode;
   if (typeof s.readAuto !== 'boolean') s.readAuto = true;
   if (typeof s.senseWeather !== 'boolean') s.senseWeather = true;
-  if (typeof s.senseSound !== 'boolean') s.senseSound = false;
+  if (typeof s.senseSound !== 'boolean') s.senseSound = DEFAULTS.senseSound;
   if (typeof s.allowMic !== 'boolean') s.allowMic = false;
   if (typeof s.allowCam !== 'boolean') s.allowCam = false;
   for (const p of PROVIDER_KEYS) {

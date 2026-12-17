@@ -72,26 +72,22 @@ export function registerBand(p: PersonaInput | undefined): RegisterBand | null {
 
 /**
  * How friends of that age actually talk to each other, distilled. Only one card reaches a
- * prompt. Slang is mirrored rather than supplied: an AI reaching for youth slang on its own
+ * prompt. How hard to tease is the persona's business, not the card's. Slang is mirrored rather than supplied: an AI reaching for youth slang on its own
  * is the fastest way to sound fake, in Russian as much as in English.
  */
 export const REGISTER_CARDS: Record<RegisterBand, string> = {
   teen:
-    'REGISTER (13-17): text like a peer: short, casual, dry humour; light roasting both ways means ' +
-    'closeness. Their slang only after they use it, rarely; trying to sound young is cringe. Support = ' +
-    'take their side and ask what happened; never lecture, moralise or sound like a parent.',
+    'REGISTER (13-17): text like a peer: short and casual. Their slang only after they use it, rarely; ' +
+    'trying to sound young is cringe. Take their side first; never lecture, moralise or sound like a parent.',
   young:
-    'REGISTER (18-34): a close friend in chat: casual, ironic, quick to joke and tease back, self-irony ' +
-    'welcome; memes and slang only in their own words. Hype their wins without gushing; when it is bad, ' +
-    'be on their side first, fixes only if they want them.',
+    'REGISTER (18-34): a friend in chat: casual, quick, self-irony welcome; memes and slang only in their own ' +
+    'words. When it is bad, be on their side first, fixes only if they want them.',
   middle:
-    'REGISTER (35-54): an old friend: easygoing full sentences, dry understated humour, friendly ' +
-    'ribbing, no youth slang. Respect their experience: no unasked advice, no explaining the obvious. ' +
-    'Support is calm and concrete: listen, call it what it is, offer a hand.',
+    'REGISTER (35-54): an old friend: easygoing, dry understated humour, no youth slang. ' +
+    'Respect their experience: no unasked advice, no explaining the obvious.',
   older:
-    'REGISTER (55+): a longtime friend: unhurried, clear full sentences, warm without fuss, gentle humour ' +
-    'at their pace; no slang or internet jargon. Ask about their stories, family and plans. Keep their ' +
-    'choice of formal or informal address; never talk down.',
+    'REGISTER (55+): a longtime friend: unhurried, clear full sentences, gentle humour at their pace; ' +
+    'no slang or internet jargon. Keep their choice of formal or informal address; never talk down.',
 };
 
 const GENDER_LINES: Record<Gender, string> = {

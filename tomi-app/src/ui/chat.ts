@@ -22,7 +22,7 @@ import type { ChatMessage } from '@/ai/types';
 
 import { dom } from './dom';
 import { setStatus } from './status';
-import { showAnswer, streamAnswer, hideAnswer } from './reply';
+import { showAnswer, streamAnswer, hideAnswer, replyMakesWay } from './reply';
 import { soften } from './soft-case';
 import { showCmdList, showQuick, hideQuick } from './quickbar';
 import { interceptSubmit, authActive, startAuth } from './onboarding';
@@ -105,12 +105,16 @@ function status(msg = '', ms?: number): void {
  */
 const TRACE: [string[], TKey][] = [
   [['reminders_create'], 'tlReminder'],
-  [['memory_remember', 'update_user_profile', 'memory_edit', 'memory_forget'], 'tlRemembered'],
+  [['reminders_cancel'], 'tlReminderOff'],
+  [['memory_forget'], 'tlForgot'],
+  [['memory_remember', 'update_user_profile', 'memory_edit'], 'tlRemembered'],
   [['search_web'], 'tlSearched'],
   [['memory_search', 'chat_search'], 'tlRecalled'],
 ];
 function toolTrace(): TKey | null {
   const ok = new Set(lastTools.filter((x) => x.ok).map((x) => x.name));
+  // a reminder that was not saved is said outright, whatever the reply claims
+  if (!ok.has('reminders_create') && lastTools.some((x) => x.name === 'reminders_create')) return 'tlReminderFail';
   return TRACE.find(([names]) => names.some((n) => ok.has(n)))?.[1] ?? null;
 }
 
@@ -209,7 +213,10 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     if (trace) status(t(trace), 3000);
     else status();
 
-    if (r.scene) showScene(r.scene, 'model');
+    if (r.scene) {
+      showScene(r.scene, 'model');
+      if (r.scene !== 'face') replyMakesWay();
+    }
     if (r.sound) playSnd(r.sound);
     if (r.settings) {
       // every rejected key is dropped in silence, so a model asking for a theme that does not

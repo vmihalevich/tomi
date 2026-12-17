@@ -19,6 +19,12 @@ export interface TurnMemory {
   recent: PromptFact[];
   /** what was recalled, for the retrieval log and the usefulness signal */
   factIds: number[];
+  /** the part of factIds offered as threads to pick up (`recent`) */
+  offeredIds: number[];
+  /** no open session behind this turn, so a new conversation starts here */
+  fresh: boolean;
+  /** ISO time of their previous turn; null when there was none or memory is off */
+  lastTalkAt: string | null;
   working: string | null;
   summaries: PromptSummary[];
   /** null when it could not be read — the tool gate then treats memory as off */
@@ -28,8 +34,8 @@ export interface TurnMemory {
 /** What the prompt gets when the server knows nothing, or could not find out. */
 export function clientOnlyMemory(client: ClientProfile | undefined): TurnMemory {
   return {
-    profile: promptProfile(null, client), memory: [], recent: [], factIds: [], working: null,
-    summaries: [], memoryMode: null,
+    profile: promptProfile(null, client), memory: [], recent: [], factIds: [], offeredIds: [],
+    fresh: false, lastTalkAt: null, working: null, summaries: [], memoryMode: null,
   };
 }
 
@@ -85,7 +91,11 @@ export async function memoryContext(
   // turn its profile, which is already in hand.
   try {
     const summaries = quiet(recentSummaries(userId, PROMPT_SUMMARIES, sessionId));
-    const { workingState: ws, hasEmbeddings } = await stateP;
+    const { workingState: ws, hasEmbeddings, open, lastTalkAt } = await stateP;
+    out.fresh = !open;
+    out.lastTalkAt = lastTalkAt;
+    // a client left open overnight resends the id of a session that has since closed
+    const lately = recentP ?? (open ? null : quiet(recentLifeFacts(userId, RECENT_FACTS)));
     const topic: string | null = ws?.topic ?? null;
     if (ws) {
       out.working = [ws.topic && `topic: ${ws.topic}`, ws.mood && `mood: ${ws.mood}`,
@@ -100,11 +110,12 @@ export async function memoryContext(
     out.memory = recalled.facts;
     out.factIds = recalled.factIds;
 
-    if (recentP) {
+    if (lately) {
       const seen = new Set(out.factIds);
-      const recent = (await recentP).filter((f) => !seen.has(f.id));
+      const recent = (await lately).filter((f) => !seen.has(f.id));
       out.recent = recent.map(toPrompt);
-      out.factIds = [...out.factIds, ...recent.map((f) => f.id)];
+      out.offeredIds = recent.map((f) => f.id);
+      out.factIds = [...out.factIds, ...out.offeredIds];
     }
 
     if (summaries) out.summaries = (await summaries).map((s) => ({ content: s.content, at: s.at }));

@@ -14,7 +14,8 @@ npm run db:up             # Postgres в Docker, порт 5433
 npm run migrate
 npm run create-admin -- you@example.com 'длинный пароль'
 npm run dev               # http://localhost:3580
-npm run smoke             # 466 проверок без Docker, на встроенном Postgres
+npm run smoke             # 757 проверок без Docker, на встроенном Postgres
+npm run eval              # сценарии разговоров против промпта; --live спрашивает модель (платно)
 ```
 
 Админка поднимается отдельно: `cd ../admin-app && npm run dev` (порт 5174).

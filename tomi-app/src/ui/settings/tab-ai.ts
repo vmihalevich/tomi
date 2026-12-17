@@ -3,14 +3,14 @@ import { PROVIDERS } from '@/config/providers';
 import { PERSONAS } from '@/config/personas';
 import { t, type TKey } from '@/i18n';
 import { ttsEngine, speak } from '@/audio/tts';
-import { onVoices, voicesForLang } from '@/audio/speech-synth';
+import { chooseVoice, onVoices, voicesForLang } from '@/audio/speech-synth';
 import { directAllowed } from '@/ai/direct';
 import {
   signedIn, currentAccount, loadAccount, loadModels, modelList, modelListProblem, selectModel,
 } from '@/ai/backend';
 import { explainError } from '@/ai/client';
 import { el } from '../dom';
-import { gridSelect, toggle, onRefresh, refreshControls } from '../controls';
+import { gridSelect, toggle, help, onRefresh, refreshControls } from '../controls';
 
 /** A provider's voice id as a name: `alloy` → `Alloy`. */
 const voiceName = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -34,7 +34,7 @@ function cell(g: HTMLElement, label: string, on: boolean, pick: () => void, raw 
  * `/api/chat` still names no model: that parameter was the hole through which any account
  * could burn the most expensive model on the market on someone else's key. What is chosen
  * here is a wish stored against the account, and the server remains free to answer with
- * something else — which is what the note under the grid says out loud.
+ * something else — which is what the note beside the label says out loud.
  */
 function buildModels(p: HTMLElement): void {
   const wrap = el('div', '', p);
@@ -70,7 +70,7 @@ function buildModels(p: HTMLElement): void {
     // which is the case where the default model was switched off and a fallback answers.
     cell(g, t('modelAuto'), !list.some((m) => m.selected), () => choose(null));
     for (const m of list) cell(g, m.label, m.selected, () => choose(m.id), true);
-    el('div', 'cnote', wrap, t('modelNote'));
+    help(wrap, t('modelNote'));
   });
 }
 
@@ -164,7 +164,7 @@ export function buildVoice(p: HTMLElement): void {
       });
     }
     const note = voiceNote();
-    if (note) el('div', 'cnote', engineWrap, t(note));
+    if (note) help(engineWrap, t(note));
 
     if (!engine) {
       el('div', 'cnote', voiceWrap, t('ttsNone'));
@@ -179,8 +179,9 @@ export function buildVoice(p: HTMLElement): void {
       }
       el('label', 'glabel', voiceWrap, `${t('voice')} · ${t('ttsBrowser')}`);
       const g = el('div', 'gs-grid c2', voiceWrap);
+      const current = chooseVoice();
       for (const v of voices) {
-        const b = el('button', S.voices.browser === v.voiceURI ? 'sel' : '', g);
+        const b = el('button', current?.voiceURI === v.voiceURI ? 'sel' : '', g);
         // the platform name is long and inconsistent ("Microsoft Irina Desktop - Russian")
         el('b', '', b, v.name.replace(/\s*\(.*\)$/, '').slice(0, 22));
         b.onclick = () => {
@@ -213,14 +214,13 @@ export function buildVoice(p: HTMLElement): void {
     }
   });
 
-  gridSelect(p, t('sttEngine'), [
+  const stt = gridSelect(p, t('sttEngine'), [
     { k: 'auto' as const, l: t('sttAuto') },
     { k: 'browser' as const, l: t('sttBrowser') },
     { k: 'server' as const, l: t('sttServer') },
     { k: 'hybrid' as const, l: t('sttHybrid') },
   ], () => S.sttEngine, (v) => (S.sttEngine = v));
-  el('div', 'cnote', p, t('sttHint'));
-  el('div', 'cnote', p, t('sttHybridHint'));
+  help(stt, t('sttHint'), t('sttHybridHint'));
 
   toggle(p, t('sounds'), () => S.soundsOn, (v) => (S.soundsOn = v));
 }

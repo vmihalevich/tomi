@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { setRes } from '@/core/grid';
 import { RES_STEPS } from '@/settings/types';
 import { el } from '../dom';
-import { gridSelect, toggle, palette, onRefresh, refreshControls, fillRange, readout } from '../controls';
+import { gridSelect, toggle, palette, help, onRefresh, refreshControls, fillRange, readout } from '../controls';
 
 const SWATCHES = ['#35f2d3', '#45ff70', '#ff4d4d', '#ffffff', '#ffe74d', '#ff4dff', '#ffa64d'];
 
@@ -36,8 +36,7 @@ export function buildDisplay(p: HTMLElement): void {
     fillRange(inp);
   });
 
-  // dot shape and the unlit panel only exist while there is a grid, so MAX — the setting most
-  // people run — hides them and the pane stays short; the slider above brings them back
+  // dot shape and the unlit panel only exist while there is a grid, so MAX hides them
   const cells = el('div', '', p);
   gridSelect(cells, t('pixGeo'),
     [{ k: 'round' as const, l: 'Soft' }, { k: 'square' as const, l: 'Block' }, { k: 'circle' as const, l: 'Dot' }],
@@ -83,7 +82,7 @@ export function buildColors(p: HTMLElement): void {
     (Object.keys(THEMES) as (keyof typeof THEMES)[]).map((n) => ({ k: n, l: n, led: THEMES[n][0] })),
     () => S.theme, (v) => setTheme(v), true);
 
-  gridSelect(p, t('pixColor'),
+  const pix = gridSelect(p, t('pixColor'),
     [{ k: 'standard' as const, l: t('standard'), sub: t('stdSub') },
      { k: 'emotion' as const, l: t('dynamic'), sub: t('byEmotion') },
      { k: 'custom' as const, l: t('gCustom'), sub: t('cstSub') }],
@@ -95,7 +94,7 @@ export function buildColors(p: HTMLElement): void {
   });
   onRefresh(() => (pixPal.style.display = S.pixMode === 'custom' ? '' : 'none'));
 
-  const note = el('div', 'cnote', p, '');
+  const note = help(pix, '').querySelector('p')!;
   onRefresh(() => {
     note.textContent =
       S.pixMode === 'standard' ? t('stdNote') : S.pixMode === 'custom' ? t('cstNote') : t('dynNote');

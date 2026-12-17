@@ -104,8 +104,6 @@ export function buildReading(p: HTMLElement): void {
   };
   onRefresh(paint);
   onReadingChange(refreshControls);
-
-  el('div', 'cnote', p, t('rdNote'));
 }
 
 /** Opening the tab is the moment to pick up progress made on another device. */

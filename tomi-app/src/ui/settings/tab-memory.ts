@@ -12,7 +12,7 @@ import { t, langTag, type TKey } from '@/i18n';
 import { el } from '../dom';
 import { icon } from '../icons';
 import { setStatus } from '../status';
-import { gridSelect, onRefresh } from '../controls';
+import { gridSelect, help, onRefresh } from '../controls';
 import { startAuth } from '../onboarding';
 import { closeCfg } from './panel';
 
@@ -303,7 +303,7 @@ function buildTools(box: HTMLElement, fail: (e: unknown) => void, load: () => vo
 function buildLocal(p: HTMLElement): void {
   const box = el('div', '', p);
   el('label', 'glabel', box, t('memNotes'));
-  el('div', 'cnote', box, t('memLocalNote')).style.marginBottom = '6px';
+  help(box, t('memLocalNote'));
 
   const list = el('div', 'clist', box);
 

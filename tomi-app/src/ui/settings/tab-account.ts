@@ -3,7 +3,7 @@ import { api, signedIn, logout, loadAccount, onAccountChange, currentAccount, ty
 import { resetSession, creditsLabel, activeModel, onCreditsChange } from '@/ai/client';
 import { t, langTag } from '@/i18n';
 import { el } from '../dom';
-import { toggle, textInput, gridSelect, onRefresh, refreshControls } from '../controls';
+import { toggle, textInput, gridSelect, help, onRefresh, refreshControls } from '../controls';
 import { startOnboarding, startAuth } from '../onboarding';
 import { closeCfg } from './panel';
 import { pushProfile } from '@/ai/profile-sync';
@@ -52,7 +52,7 @@ const hasProfileServer = (): boolean => S.useBackend && signedIn();
 /** The server owns this field, so the control exists only with a signed-in backend. */
 function buildCompanion(parent: HTMLElement): void {
   const box = el('div', '', parent);
-  gridSelect(box, t('compLbl'),
+  const sel = gridSelect(box, t('compLbl'),
     [{ k: 'auto' as Companion, l: t('compAuto') }, { k: 'm' as Companion, l: t('compM') }, { k: 'f' as Companion, l: t('compF') }],
     () => companion,
     (v) => {
@@ -62,7 +62,7 @@ function buildCompanion(parent: HTMLElement): void {
         body: JSON.stringify({ companion_gender: v === 'auto' ? null : v }),
       }).catch(() => showProfile());
     });
-  el('div', 'cnote', box, t('compNote'));
+  help(sel, t('compNote'));
   onRefresh(() => (box.style.display = hasProfileServer() ? '' : 'none'));
 }
 
@@ -181,6 +181,4 @@ export function buildAccount(p: HTMLElement): void {
   onAccountChange(refreshControls);
 
   toggle(p, t('useBk'), () => S.useBackend, (v) => (S.useBackend = v));
-  // the storage mode is a memory decision, not an account one — it lives in the MEMORY tab
-  el('div', 'cnote', p, t('memWhere'));
 }

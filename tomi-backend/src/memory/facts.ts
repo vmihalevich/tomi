@@ -53,7 +53,8 @@ export interface FactRow {
  *
  * Related but different: probably an update to what we knew. Only treated as one when the
  * subject matches or the extractor said so — "likes coffee" and "likes tea" are close in
- * vector space and are not a contradiction.
+ * vector space and are not a contradiction. Both at once need no similarity at all: "interview
+ * on Thursday" and "got the job" are far apart and one still ends the other.
  */
 const SAME = 0.93;
 const RELATED = 0.8;
@@ -129,11 +130,13 @@ export async function rememberFacts(
     if (v) {
       for (const e of existing) {
         if (e.kind !== c.kind) continue;
+        const sameSubject = e.subject.toLowerCase() === c.subject.toLowerCase();
+        if (c.replaces && sameSubject) outdated = e;
         const ev = parseVector(e.embedding);
         if (!ev) continue;
         const sim = cosine(v, ev);
         if (sim >= SAME) { duplicate = e; break; }
-        if (sim >= RELATED && (c.replaces || e.subject.toLowerCase() === c.subject.toLowerCase())) {
+        if (sim >= RELATED && (c.replaces || sameSubject)) {
           outdated = e;
         }
       }

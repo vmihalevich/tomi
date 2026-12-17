@@ -1,7 +1,7 @@
 /* tokens, reset, canvas, device frame */
 :root{
   /* --acc is the face theme's main colour, rewritten by setTheme(); this is the first paint */
-  --acc:#35f2d3;
+  --acc:#ffb648;
   /* the screen behind the face — SCREEN_BG in core/grid.ts paints the same colour */
   --screen:#110f14;
   --plastic:#211d26;

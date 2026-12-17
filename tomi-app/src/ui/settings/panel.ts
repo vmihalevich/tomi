@@ -5,7 +5,7 @@ import { refreshAccount } from '@/ai/client';
 import { onSettingsApplied } from '@/ai/settings-apply';
 import { t, type TKey } from '@/i18n';
 import { dom, el } from '../dom';
-import { refreshControls } from '../controls';
+import { fold, helpButton, refreshControls, setHelp } from '../controls';
 import { onProfileChange } from '../onboarding';
 import { reduceMotion } from '../a11y';
 import { setIcon, glyph, type GlyphName } from '../icons';
@@ -249,25 +249,26 @@ function fade(e: HTMLElement, show: boolean): void {
 interface TabDef {
   id: GlyphName;
   label: TKey;
-  hint: TKey;
+  /** what the tab is for, behind the "?" in the title row; none = no "?" */
+  hints: TKey[];
   build: (p: HTMLElement) => void;
   /** runs when the tab is opened — for panes whose contents come from the network */
   show?: () => void;
 }
 
 const TABS: TabDef[] = [
-  { id: 'sys', label: 'tabSys', hint: 'hintSys', build: buildSystem },
-  { id: 'dsp', label: 'tabDsp', hint: 'hintDsp', build: buildDisplay },
-  { id: 'col', label: 'tabCol', hint: 'hintCol', build: buildColors },
-  { id: 'txt', label: 'tabTxt', hint: 'hintTxt', build: buildText },
-  { id: 'face', label: 'tabFace', hint: 'hintFace', build: buildFace },
-  { id: 'ai', label: 'tabAi', hint: 'hintAi', build: buildAI },
-  { id: 'voice', label: 'tabVoice', hint: 'hintVoice', build: buildVoice },
-  { id: 'prof', label: 'tabProf', hint: 'hintProf', build: buildProfile, show: showProfile },
-  { id: 'acc', label: 'tabAcc', hint: 'hintAcc', build: buildAccount },
-  { id: 'mem', label: 'tabMem', hint: 'hintMem', build: buildMemory, show: showMemory },
-  { id: 'read', label: 'tabRead', hint: 'hintRead', build: buildReading, show: showReading },
-  { id: 'can', label: 'tabCan', hint: 'hintCan', build: buildAbilities },
+  { id: 'sys', label: 'tabSys', hints: ['hintSys', 'tapHint'], build: buildSystem },
+  { id: 'dsp', label: 'tabDsp', hints: ['hintDsp'], build: buildDisplay },
+  { id: 'col', label: 'tabCol', hints: ['hintCol'], build: buildColors },
+  { id: 'txt', label: 'tabTxt', hints: ['hintTxt'], build: buildText },
+  { id: 'face', label: 'tabFace', hints: [], build: buildFace },
+  { id: 'ai', label: 'tabAi', hints: ['hintAi'], build: buildAI },
+  { id: 'voice', label: 'tabVoice', hints: ['hintVoice'], build: buildVoice },
+  { id: 'prof', label: 'tabProf', hints: ['hintProf'], build: buildProfile, show: showProfile },
+  { id: 'acc', label: 'tabAcc', hints: ['hintAcc', 'memWhere'], build: buildAccount },
+  { id: 'mem', label: 'tabMem', hints: ['hintMem'], build: buildMemory, show: showMemory },
+  { id: 'read', label: 'tabRead', hints: ['hintRead', 'rdNote'], build: buildReading, show: showReading },
+  { id: 'can', label: 'tabCan', hints: ['hintCan', 'abNote'], build: buildAbilities },
 ];
 
 export function buildSettings(): void {
@@ -324,6 +325,21 @@ export function buildSettings(): void {
   const bodyEl = document.getElementById('cfgBody')!;
   let current = 0;
 
+  // one "?" in the title row speaks for whichever tab is open
+  const qm = helpButton('');
+  document.getElementById('cfgTitle')!.after(qm);
+  const intros: (HTMLElement | null)[] = [];
+  const showIntro = (on: boolean): void => {
+    const box = intros[current];
+    qm.hidden = !box;
+    if (box) setHelp(qm, box, on);
+  };
+  qm.onclick = () => {
+    const on = !intros[current]?.classList.contains('open');
+    if (on) bodyEl.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    showIntro(on);
+  };
+
   TABS.forEach((tab, i) => {
     const b = el('button', i ? '' : 'on', bar);
     b.type = 'button';
@@ -332,13 +348,15 @@ export function buildSettings(): void {
     b.setAttribute('aria-selected', String(!i));
     const pane = el('div', `cpane${i ? '' : ' on'}`, bodyEl);
     pane.setAttribute('role', 'tabpanel');
-    el('div', 'cnote chint', pane, t(tab.hint));
+    intros.push(tab.hints.length ? fold(pane, tab.hints.map((k) => t(k))) : null);
     tab.build(pane);
     b.onclick = () => {
       if (i === current) return;
       // the new pane drifts in from the side its tab lies on
       const d = Math.sign(i - current) * 14;
+      showIntro(false);
       current = i;
+      showIntro(false);
       bar.querySelectorAll('button').forEach((x) => {
         x.classList.remove('on');
         x.setAttribute('aria-selected', 'false');
@@ -358,6 +376,8 @@ export function buildSettings(): void {
       centreTab(true);
     };
   });
+
+  showIntro(false);
 
   // labels change width when the web font lands
   new ResizeObserver(() => placeIndicator(true)).observe(bar);

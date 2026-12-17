@@ -49,6 +49,4 @@ export function buildAbilities(p: HTMLElement): void {
     el('span', 'cmd', row, c.c);
     el('span', 'desc', row, c.d);
   }
-
-  el('div', 'cnote', p, t('abNote'));
 }
