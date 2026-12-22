@@ -1,6 +1,6 @@
 /**
  * What the face does between the person's phrase and the first word of the reply: the pure
- * half. No DOM, no clock, no Math.random, so `scripts/check-waiting.mjs` drives it seeded.
+ * half. No DOM, no clock, no Math.random, so `scripts/check-alive.mjs` drives it seeded.
  *
  * A turn is read for its *kind* (question, joke, command, greeting, something sad, praise or
  * rudeness), and the kind picks an opening beat and weights the pool the rest of the wait
@@ -9,6 +9,8 @@
  */
 
 import { toneOf } from './appraise';
+import { yesNo } from './delivery-model';
+import { momentOf } from './moment';
 
 export type TurnKind =
   | 'question' | 'joke' | 'command' | 'greeting' | 'sad' | 'praise' | 'rude' | 'exclaim' | 'statement';
@@ -34,6 +36,8 @@ const QWORD = rx(`^(?:кто|что|где|когда|почему|зачем|к
 export function classifyTurn(text: string): TurnKind {
   const t = String(text ?? '').trim();
   if (!t) return 'statement';
+  const moment = momentOf(t);
+  if (moment === 'crisis' || moment === 'heavy') return 'sad';
   if (LAUGH.test(t) || JOKE.test(t)) return 'joke';
   if (GREET.test(t) && t.length < 40) return 'greeting';
   const tone = toneOf(t);
@@ -62,6 +66,8 @@ export type GazePath =
   | 'down'
   /** eyes sweep straight up and stay: peering at the thought */
   | 'up'
+  /** side to side along a line, then the next: reading */
+  | 'read'
   /** straight back at the person */
   | 'center';
 
@@ -166,8 +172,9 @@ export function instantBeat(
 ): Beat {
   const t = String(text ?? '').trim();
   const short = t.split(/\s+/).length <= 4;
-  if (short && YES.test(t)) return BASIC.nod;
-  if (short && NO.test(t)) return BASIC.shake;
+  const said = short ? yesNo(t) : null;
+  if (short && (said === 'yes' || YES.test(t))) return BASIC.nod;
+  if (short && (said === 'no' || NO.test(t))) return BASIC.shake;
   const base = KIND_REACTION[kind];
   if (!base) return openingBeat(kind, recent, r);
   const w = new Map<Reaction, number>();
@@ -203,6 +210,15 @@ const POOL: PoolEntry[] = [
   { beat: { id: 'meet-eyes', ms: 1100, face: null, gaze: 'center' }, w: { base: 1 } },
 ];
 
+/** What each kind of lookup looks like from outside; the name comes from the server as the tool starts. */
+const TOOL_BEATS: [RegExp, Beat][] = [
+  [/^(?:memory_search|chat_search|reading_progress)$/, { id: 'recall', ms: 1900, face: THINK, gaze: 'up', overlays: ['thoughts'] }],
+  [/^(?:search_web|get_weather)$/, { id: 'look-up-web', ms: 2600, face: FOCUS, gaze: 'read' }],
+  [/^(?:reminders_|memory_|update_user_profile)/, { id: 'note-down', ms: 1500, face: FOCUS, gaze: 'down', gesture: { kind: 'nod', mood: 'calm', count: 1 } }],
+  [/^(?:calculate|get_time_info)$/, { id: 'count', ms: 1400, face: THINK, gaze: 'roll' }],
+];
+export const toolBeat = (name: string): Beat | null => TOOL_BEATS.find(([re]) => re.test(name))?.[1] ?? null;
+
 /** After this long the wait is long enough that "oh, I have it" reads as the reply coming. */
 const AHA_AFTER_MS = 2600;
 const AHA_BEAT: Beat = { id: 'aha', ms: 1300, face: AHA, gaze: 'center', overlays: ['idea'] };
@@ -214,6 +230,8 @@ export const WAIT = {
   avoidKeep: 4,
   /** a wait this long has gone wrong somewhere; the cover lets go */
   maxMs: 30_000,
+  /** a beat has been seen after this long and may give way to news */
+  seenMs: 600,
   ahaAfterMs: AHA_AFTER_MS,
 } as const;
 
@@ -285,6 +303,11 @@ export function gazeAt(path: GazePath, p: number, dir: number): { x: number; y: 
       const k = Math.min(1, p / 0.35);
       const s = k * k * (3 - 2 * k);
       return { x: 1.5 * dir * s, y: -6 * s };
+    }
+    case 'read': {
+      // three lines: a slow run to the right, a quick return
+      const line = (p * 3) % 1;
+      return { x: line < 0.85 ? -6 + (line / 0.85) * 12 : 6 - ((line - 0.85) / 0.15) * 12, y: 1 + Math.floor(Math.min(2.99, p * 3)) };
     }
     case 'center':
       return { x: 0, y: 0 };

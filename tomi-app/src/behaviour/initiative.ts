@@ -19,6 +19,7 @@ import { playReply } from './mood-hold';
 import { noteAddressed } from './mind';
 import { activeChoreo } from './choreo';
 import { signals } from './signals';
+import { companySpoke, gentleNow, welcome } from './company';
 import { bodyAct, reactToRoom, reactToSky } from './body';
 import {
   LIFE, BODY_KINDS, MODEL_KINDS, between, pickKind, bedtimeDue, nightKey, weatherChange, remember,
@@ -110,6 +111,7 @@ function modelReady(now = performance.now()): boolean {
   rollDay();
   return (
     S.proactive &&
+    welcome() &&
     initiativeRoute() &&
     !pending &&
     now >= modelOffUntil &&
@@ -148,7 +150,7 @@ async function modelLine(kind: string, ctx: Omit<InitiativeAsk['ctx'], 'avoid'>,
     persist();
     // the person started something while the line was being written: theirs comes first
     const stillFree = free() || (wakes && sleeping() && !document.hidden && app.scene === 'face');
-    if (!stillFree || talking()) return false;
+    if (!stillFree || talking() || !welcome()) return false;
     const r = parseReply(raw);
     if (!r.text) return false;
 
@@ -157,6 +159,7 @@ async function modelLine(kind: string, ctx: Omit<InitiativeAsk['ctx'], 'avoid'>,
     // the chat swaps its array when it trims, so the live one is fetched again here
     chatHistory().push(msg);
     showAnswer(r.text);
+    companySpoke();
     noteAddressed(r.text, true);
     playReply(r.emotions);
     moodFromEmotion(r.emotions[r.emotions.length - 1]?.name);
@@ -187,7 +190,7 @@ let fired = 0;
 let lastEvent = '';
 
 function body(): boolean {
-  const kind = pickKind(BODY_KINDS, st.lastBody, Math.random, new Date().getHours());
+  const kind = pickKind(BODY_KINDS, st.lastBody, Math.random, new Date().getHours(), gentleNow());
   if (!bodyAct(kind)) return false;
   st.lastBody = kind;
   persist();
@@ -198,7 +201,7 @@ function body(): boolean {
 function initiative(now: number, idleMs: number): void {
   const wantModel = modelReady(now) && (!S.idleEmotes || Math.random() < LIFE.modelShare);
   if (wantModel) {
-    const kind: ModelKind = pickKind(MODEL_KINDS, st.lastModel, Math.random, new Date().getHours());
+    const kind: ModelKind = pickKind(MODEL_KINDS, st.lastModel, Math.random, new Date().getHours(), gentleNow());
     lastEvent = `model:${kind}`;
     void modelLine(kind, { idle_min: Math.round(idleMs / 60_000) }).then((ok) => {
       if (!ok && S.idleEmotes && free() && !talking()) body();

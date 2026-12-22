@@ -71,6 +71,14 @@ function advanceSeq(now: number): void {
   claimFace(next.name, { priority: PRIORITY.ai, holdMs: holdMs || undefined });
 }
 
+/** The words are out: a sequence with nothing left to play stops holding its last face. */
+export function finishEmotions(): void {
+  if (emoSeq.length) return;
+  emoSeqUntil = 0;
+  releaseFace(PRIORITY.ai);
+  settleAfterSequence();
+}
+
 // transient states (yawn, cough, hit) play once and hand the face back to whatever it was doing
 let transTimer: ReturnType<typeof setTimeout> | null = null;
 let prevEmotion = 'NEUTRAL';
@@ -196,15 +204,7 @@ function frame(now: number): void {
       timing.nextBlink = now + (Math.random() < 0.14 ? 350 : 6500 + Math.random() * 6500);
     }
     /*
-     * The random saccade used to be here. **`behaviour/gaze.ts` is now the only writer of
-     * `gz` and of `timing.nextSac` in the application** — do not add a second one.
-     *
-     * There were three: this block, `followPointer` and `wander`, all writing the same pair of
-     * springs on three independent clocks. The visible symptom was that following the cursor
-     * only ever lasted about a second and a half before the eyes jumped somewhere random,
-     * because nothing here ever consulted the other two. That is the same failure the face
-     * itself lived through with six writers, and the same fix: one owner, ranked internally
-     * (pointer > wander > saccade > still).
+     * `behaviour/gaze.ts` is the only writer of `gz` in the application: do not add a second one.
      *
      * The blink schedule above stays: `timing.blinkStart`/`nextBlink` have one author already
      * (`face/life.ts` composes the cluster, this is only its clock — see the note on `timing`).

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * What is left of Tomi's mood from an earlier conversation. The client keeps it
- * (tomi-app/src/behaviour/day-mood.ts) and sends it while it lasts; the server only phrases it.
+ * (tomi-app/src/behaviour/company.ts) and sends it while it lasts; the server only phrases it.
  */
 export const MoodSchema = z.object({
   cause: z.enum(['rude', 'praise', 'sad', 'glad']),

@@ -72,7 +72,7 @@ export const randNeutral = (): string => NEUTRALS[(Math.random() * NEUTRALS.leng
  * composed cluster actually needs (a double blink has to be one event, not two triggers).
  * So there is one blink schedule, and the loop is its clock rather than its author.
  */
-export const timing = { blinkStart: -1e9, nextBlink: 2500, nextSac: 0 };
+export const timing = { blinkStart: -1e9, nextBlink: 2500 };
 
 /** the mouth pose the current emotion asked for, before any drive moves it */
 const restMouth: Record<string, number> = {};

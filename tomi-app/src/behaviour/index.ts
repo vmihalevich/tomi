@@ -24,6 +24,7 @@ import { wakeAt } from './life-model';
 import { initWaiting, tickWaiting } from './waiting';
 import { initNeeds, tickNeeds, needsSleepFactor, missedYou, noteTouch } from './needs';
 import { initMind, tickMind } from './mind';
+import { companyTouched } from './company';
 
 interface Claim {
   priority: number;
@@ -100,9 +101,17 @@ let sleepAfter = calcSleepAfter();
 export const sleepDue = (now: number): boolean =>
   S.autoSleep && now - Math.max(lastActivity, wokeAt) > sleepAfter;
 
+/** A goodbye at bedtime: with nobody to stay up for, he nods off within a couple of minutes. */
+export function noteGoodbye(): void {
+  const h = new Date().getHours();
+  if (S.sleepDelay > 0 || (h < SLEEP.nightFrom && h >= SLEEP.nightTo)) return;
+  sleepAfter = Math.min(sleepAfter, SLEEP.goodbyeMs + Math.random() * SLEEP.goodbyeMs);
+}
+
 export function noteActivity(): void {
   lastActivity = performance.now();
   noteTouch();
+  companyTouched();
   // SNOOZY as well as SLEEPING: sleeptalk borrows the face for a couple of seconds while
   // mumbling, and a tap landing in that window used to do nothing at all
   if ((getEmotion() === 'SLEEPING' || getEmotion() === 'SNOOZY') && !app.onboarding) {
@@ -173,8 +182,7 @@ export function tickBehaviour(now: number): void {
   tickWaiting(now);
   tickAutonomous(now, now - lastActivity);
   tickMind(now, now - lastActivity);
-  // after the arbiter, so the gaze reads this frame's signals rather than the last one's —
-  // and it is the only writer of `gz` and of the saccade schedule (see behaviour/gaze.ts)
+  // after the arbiter, so the gaze reads this frame's signals rather than the last one's
   tickGaze(now, now - lastActivity);
 
   const quiet =
@@ -229,6 +237,7 @@ export function tickBehaviour(now: number): void {
  * noise.
  */
 export function initPresence(): void {
+  companyTouched();
   loadAffect();
   initNeeds();
   initMoodHold();
@@ -325,6 +334,7 @@ export { claimOverlays, releaseOverlays, heldOverlays, refreshOverlayGate } from
 export { playChoreo, stopChoreo, activeChoreo } from './choreo';
 export { playReply, settleAfterSequence } from './mood-hold';
 export { familyCounts } from './overlay-families';
-export { startWaiting, stopWaiting, noteHearing, notePrediction } from './waiting';
+export { startWaiting, stopWaiting, noteHearing, notePrediction, noteTool } from './waiting';
+export { answerSilently } from './delivery';
 export { noteTurn } from './needs';
 export { mindHears, mindReconcile, noteAddressed } from './mind';

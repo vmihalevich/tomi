@@ -6,7 +6,7 @@ import {
   loadConversation, saveConversation, onSessionReset, historyKeep,
 } from '@/ai/client';
 import { ApiError } from '@/ai/backend';
-import { parseReply, earlyCue } from '@/ai/protocol';
+import { parseReply, readReply, earlyCue, withText } from '@/ai/protocol';
 import { allowed, setAllowed, onSenseChange } from '@/platform/senses';
 import { applySettings } from '@/ai/settings-apply';
 import { addNote } from '@/memory';
@@ -15,14 +15,14 @@ import { openSpeech, stopAudio, ttsAvailable, ttsEngine } from '@/audio/tts';
 import { startRec, stopRec, listening, sttSupported } from '@/audio/stt';
 import {
   moodFromEmotion, playReply, startWaiting, stopWaiting, noteHearing, noteTurn, notePrediction,
-  mindHears, mindReconcile, noteAddressed,
+  mindHears, mindReconcile, noteAddressed, noteTool, answerSilently,
 } from '@/behaviour';
 import { showScene } from '@/scenes';
 import type { ChatMessage } from '@/ai/types';
 
 import { dom } from './dom';
 import { setStatus } from './status';
-import { showAnswer, streamAnswer, hideAnswer, replyMakesWay } from './reply';
+import { showAnswer, streamAnswer, hideAnswer, replyMakesWay, cutReply } from './reply';
 import { soften } from './soft-case';
 import { showCmdList, showQuick, hideQuick } from './quickbar';
 import { interceptSubmit, authActive, startAuth } from './onboarding';
@@ -118,11 +118,36 @@ function toolTrace(): TKey | null {
   return TRACE.find(([names]) => names.some((n) => ok.has(n)))?.[1] ?? null;
 }
 
-async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<void> {
+/** The turn being answered. `cut` once the person has spoken over it; `shown` is how far it had got. */
+let turn: { cut: boolean; shown: string } | null = null;
+/** what they said over it, sent as soon as that turn is out of the way */
+let pending: { text: string; voice: boolean } | null = null;
+
+/**
+ * The person goes on while Tomi is thinking or talking: he stops and listens. The request in
+ * flight is left to finish, since it is already paid for and may have set a reminder.
+ */
+function interrupt(text: string, voice: boolean): void {
+  if (!turn) return;
+  pending = { text: pending ? `${pending.text}\n${text}` : text, voice };
+  if (!turn.cut) {
+    turn.cut = true;
+    turn.shown = cutReply();
+  }
+  stopAudio();
+  hideQuick();
+  startWaiting(text);
+  mindHears(text);
+  status(t('thinking'));
+}
+
+/** `heard`: the face has already reacted to this message. */
+async function sendChat(msg: string, opts: { voice?: boolean; heard?: boolean } = {}): Promise<void> {
   if (app.busy) return;
 
   const route = routeStatus();
   if (!route.ok) {
+    stopWaiting(false);
     showAnswer(route.reason ? t(route.reason.key, route.reason.params) : t('aiFail'), 'CONFUSED');
     if (route.needLogin) offerLogin();
     return;
@@ -130,14 +155,21 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
 
   app.busy = true;
   hideQuick(); // a spoken reply skips the form, and the model's old choices are stale by now
-  dom.sendBtn.disabled = true;
   status(t('thinking'));
   // varied beats until the first word, shaped by what kind of turn this was; a heavy mood
   // keeps its face and only moves the eyes and the head
-  startWaiting(msg);
-  mindHears(msg);
+  // answering before the last reply was read to its end: he knows where he stopped
+  const stopped = cutReply();
+  const before = history[history.length - 1];
+  if (stopped && before?.role === 'assistant') before.content = withText(before.content, stopped);
+  if (!opts.heard) {
+    startWaiting(msg);
+    mindHears(msg);
+  }
   noteTurn();
   history.push({ role: 'user', content: msg });
+  const mine = { cut: false, shown: '' };
+  turn = mine;
 
   // a reply still being spoken ends here, so two voices never overlap
   stopAudio();
@@ -155,7 +187,7 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     let streamed = '';
     let rewritten = false;
     const onText = (text: string): void => {
-      if (!text) return;
+      if (!text || mine.cut) return;
       if (!streamed) {
         status();
         stopWaiting(); // words are arriving: back to the mood until the reply names its own
@@ -177,17 +209,24 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     // the reply's first face as soon as the model commits to it; `done` replans the whole list
     const onMood = (name: string): void => {
       const cue = earlyCue(name);
-      if (!cue) return;
+      if (!cue || mine.cut) return;
       stopWaiting(false);
       playReply([cue]);
     };
-    const raw = await callModel(history, { voice: opts.voice, onText, onMood });
+    const raw = await callModel(history, {
+      voice: opts.voice, onText, onMood, onTool: (name) => { if (!mine.cut) noteTool(name); },
+    });
     lastRaw = raw;
     // A provider can answer with nothing — a safety block, or a cut at max_tokens with no text
     // emitted yet. Stored, that empty string becomes an assistant turn the server's own schema
     // refuses (`content` must be non-empty), so every later message 400s until the user finds
     // /clear. Better one honest, already-translated provider error now.
     if (!raw.trim()) throw new ApiError('the model returned an empty reply', 502);
+    if (mine.cut) {
+      speech?.close();
+      settleCut(msg, raw, mine.shown);
+      return;
+    }
     history.push({ role: 'assistant', content: raw });
     // only the window's worth is ever sent (ai/history-window.ts) and the server keeps the real
     // session; assistant entries are the raw protocol JSON, so anything older is dead weight
@@ -201,7 +240,7 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     if (r.text) {
       if (streamed) streamAnswer(r.text, true);
       else showAnswer(r.text);
-    }
+    } else answerSilently();
     stopWaiting(false);
     // the local feeling may soften the first face; then smoothed against the faces shown before
     const cues = mindReconcile(r.emotions);
@@ -238,6 +277,11 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     // and a blind pop() there removed the ASSISTANT turn the model did answer, leaving a
     // dangling user message that made the next request send two user turns in a row.
     if (history[history.length - 1]?.role === 'user') history.pop();
+    if (mine.cut && pending) {
+      // nobody waits for this answer any more; the question goes along with the next one
+      pending.text = `${msg}\n${pending.text}`;
+      return;
+    }
     const m = explainError(e);
     const text = t(m.key, m.params);
     if (m.detail) console.warn('[tomi] chat failed:', m.detail);
@@ -247,11 +291,35 @@ async function sendChat(msg: string, opts: { voice?: boolean } = {}): Promise<vo
     else status();
     // an expired token reads like a server failure otherwise — hand back the way in
     if (m.key === 'errSignedOut') offerLogin();
+  } finally {
+    turn = null;
+    app.busy = false;
+    const next = pending;
+    pending = null;
+    if (next) void sendChat(next.text, { voice: next.voice, heard: true });
+    else stopWaiting();
   }
+}
 
-  stopWaiting();
-  app.busy = false;
-  dom.sendBtn.disabled = false;
+/**
+ * A reply nobody let him finish. Unsaid and without consequences it never happened, and both
+ * messages are answered together; otherwise the history keeps what was really said, and what
+ * was asked for is still done.
+ */
+function settleCut(msg: string, raw: string, shown: string): void {
+  const r = readReply(raw);
+  const acted = lastTools.some((x) => x.ok) || Boolean(r.settings || r.remember);
+  if (!shown && !acted) {
+    history.pop();
+    if (pending) pending.text = `${msg}\n${pending.text}`;
+    return;
+  }
+  history.push({ role: 'assistant', content: withText(raw, shown || null) });
+  saveConversation(history);
+  if (r.settings) applySettings(r.settings);
+  if (r.remember) addNote(r.remember);
+  const trace = toolTrace();
+  if (trace) status(t(trace), 3000);
 }
 
 /**
@@ -359,7 +427,8 @@ function exitVoice(): void {
 
 function onVoiceText(text: string): void {
   if (!app.voiceMode) syncMicUi();
-  if (!app.busy) void sendChat(text, { voice: true });
+  if (app.busy) interrupt(text, true);
+  else void sendChat(text, { voice: true });
 }
 
 /** The phrase as it is being spoken: Tomi listens visibly, and the words show where they will land. */
@@ -430,10 +499,11 @@ export function initChat(): void {
       pickPlaceholder();
       return;
     }
-    // busy: keep what they typed rather than swallowing it
-    if (app.busy) return;
-
     clear();
+    if (app.busy) {
+      interrupt(msg, false);
+      return;
+    }
     hideQuick();
     stopAudio();
     void sendChat(msg);

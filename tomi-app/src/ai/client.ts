@@ -5,6 +5,7 @@ import { refreshReminders } from '@/behaviour/reminders';
 import { noteUserTurn } from '@/behaviour/signals';
 import { resetConversation } from '@/behaviour/conversation';
 import { currentNeeds } from '@/behaviour/needs';
+import { moodForModel } from '@/behaviour/company';
 import { api, apiStream, signedIn, ApiError } from './backend';
 import { stripEmoji } from './protocol';
 import { callDirect, directAllowed } from './direct';
@@ -187,7 +188,7 @@ export let lastTools: { name: string; ok: boolean }[] = [];
 export async function callModel(
   history: ChatMessage[],
   /** onText: the reply's words so far, while the server is still generating them */
-  opts: { voice?: boolean; onText?: (text: string) => void; onMood?: (name: string) => void } = {},
+  opts: { voice?: boolean; onText?: (text: string) => void; onMood?: (name: string) => void; onTool?: (name: string) => void } = {},
 ): Promise<string> {
   const hist = contextWindow(history);
 
@@ -216,7 +217,7 @@ export async function callModel(
       }),
     };
     const j = onText
-      ? await apiStream<ChatResponse>('/api/chat', init, (text) => onText(stripEmoji(text)), opts.onMood)
+      ? await apiStream<ChatResponse>('/api/chat', init, (text) => onText(stripEmoji(text)), opts.onMood, opts.onTool)
       : await api<ChatResponse>('/api/chat', init);
     lastTools = Array.isArray(j.tools) ? j.tools : [];
     if (j.reminders_changed) void refreshReminders();
@@ -255,6 +256,8 @@ function requestBase(): Record<string, unknown> {
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     // a low one becomes a line in the turn context; the server also keeps it for other devices
     needs: currentNeeds(),
+    // what an earlier conversation left in him
+    mood: moodForModel(),
   };
 }
 

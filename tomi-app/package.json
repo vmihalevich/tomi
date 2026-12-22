@@ -13,6 +13,7 @@
     "check:reading": "tsx scripts/check-reading.mjs",
     "check:flow": "tsx scripts/flow-check.mjs",
     "check:mind": "tsx scripts/check-mind.mjs",
+    "check:alive": "tsx scripts/check-alive.mjs",
     "check:life": "tsx scripts/check-life.mjs && node scripts/check-reach.mjs",
     "check:reach": "node scripts/check-reach.mjs",
     "check:face": "node src/dev/probe.mjs && node src/dev/speech-probe.mjs",

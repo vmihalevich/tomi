@@ -8,6 +8,7 @@ import { claimFace, PRIORITY } from './index';
 import { affect, nudge } from './affect';
 import { occasionToday, holidayToday, type MemoryFact } from './occasions';
 import { publishMemoryCues } from './signals';
+import { companySpoke, welcome } from './company';
 import { PROACTIVE } from './proactive-model';
 
 /**
@@ -36,7 +37,7 @@ let spokenToday = 0;
 let dayStamp = new Date().toDateString();
 
 function allowed(now: number, idleFor: number): boolean {
-  if (!S.proactive) return false;
+  if (!S.proactive || !welcome()) return false;
   if (document.hidden) return false;
   if (app.chatActive || app.busy || app.speaking || app.onboarding || app.voiceMode) return false;
   if (app.scene !== 'face') return false;
@@ -68,6 +69,7 @@ export function maybeSpeakFirst(now: number, idleFor: number): void {
   if (!allowed(now, idleFor)) return;
   lastSpoke = now;
   spokenToday++;
+  companySpoke();
 
   const { key, emotion } = line(idleFor);
   claimFace(emotion, { priority: PRIORITY.spontaneous, holdMs: 4000, revertTo: randNeutral() });

@@ -153,28 +153,15 @@ function snapToWord(s: string, n: number): number {
 
 // ---- the mouth that goes with a typed reply ------------------------------------------
 
-/** Milliseconds a character takes to appear while a reply is typed out. */
-export const TYPE_MS = 24;
-
-/** How long typing `full` takes — the one number both the reveal and the mouth use. */
-export const typeMs = (full: string): number => full.length * TYPE_MS;
+const TYPE_MS = 24;
+const typeMs = (full: string): number => full.length * TYPE_MS;
 
 let seenText = '';
 let seenDone = false;
 
 /**
- * Move the mouth for as long as the reply is being revealed, typed or word by word.
- *
- * This is the caller that makes the feature visible to most people: the voice is off by
- * default, so without it the mouth would only move for the minority who turned TTS on. It is
- * also the mouth for the local proactive phrases and the onboarding questions — all of them
- * arrive through `showAnswer`.
- *
- * `ms` is the reveal's own duration from `ui/reply.ts`, and the stop is exact either way: the
- * mouth closes on the frame the reveal reaches the end. It does not run in voice-only mode
- * (no context reaches this file there, and TTS owns the mouth with a real duration), and it
- * does not fight the audio path: the claim is tagged `reply`, so a TTS claim replaces it.
- * Sleep-talk is refused by the channel itself, because a sleeping face does not move its mouth.
+ * The mouth of a line typed at a constant pace. A reply's own mouth is driven by
+ * `behaviour/delivery.ts`, which knows its pauses.
  */
 function replyMouth(full: string, done: boolean, ms: number): void {
   if (full !== seenText || (seenDone && !done)) {
@@ -229,16 +216,13 @@ export function captionHeight(full: string, w: number, word: boolean): number {
 
 /**
  * A reply shown one word at a time: the word on its fixation letter, where a short typed
- * reply would sit. `ms` is the whole reveal, for the mouth.
+ * reply would sit.
  */
 export function renderWord(
   c: CanvasRenderingContext2D,
-  full: string,
   word: Token,
-  ms: number,
   mode: TextMode,
 ): void {
-  replyMouth(full, false, ms);
   const F = curFont();
   const px = 42 * replyScale();
   const y = mode === 3 ? px * 0.7 : mode === 2 ? Math.min(135, stage.colBottom - px * 0.7) : mode === 1 ? 60 : 196;
@@ -257,7 +241,7 @@ export function renderWord(
 
 /**
  * Draws `full` revealed up to `ch` characters, with a blinking caret. `quiet` draws without
- * driving the mouth: the text is only being shown again, not said.
+ * driving the mouth: it is shown again, or somebody else drives it.
  *
  * Layout is computed from the FULL text, not the revealed prefix — otherwise every new
  * character would re-wrap and re-centre the block and the text would jitter as it types.

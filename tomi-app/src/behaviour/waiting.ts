@@ -10,8 +10,9 @@ import { pickMember } from './emotion-flow';
 import { metaOf } from '@/face/emotion-families';
 import { attend } from './mood-hold';
 import { signals } from './signals';
+import { gazeHeard } from './gaze';
 import {
-  WAIT, classifyTurn, instantBeat, nextBeat, gazeAt, isReaction,
+  WAIT, classifyTurn, instantBeat, nextBeat, gazeAt, isReaction, toolBeat,
   type Beat, type TurnKind, type Reaction,
 } from './waiting-model';
 
@@ -41,6 +42,8 @@ interface Waiting {
   /** faces this wait put on, so stopping only restores over its own work */
   worn: Set<string>;
   dir: 1 | -1;
+  /** what the model is doing right now, shown as soon as the current beat has been seen */
+  next: Beat | null;
 }
 
 let w: Waiting | null = null;
@@ -159,7 +162,7 @@ export function startWaiting(text: string): TurnKind {
   w = {
     kind, startedAt: now, beat: null, beatAt: 0, beatEnd: 0, used: [],
     mood: cur, heavy: isHeavy(cur),
-    worn: new Set(), dir: rng() < 0.5 ? 1 : -1,
+    worn: new Set(), dir: rng() < 0.5 ? 1 : -1, next: null,
   };
   // local and synchronous: the first beat is on screen before the request is even sent
   playBeat(instantBeat(kind, text, prior(), recent, rng), now);
@@ -194,7 +197,17 @@ export function tickWaiting(now: number): void {
     const g = gazeAt(b.gaze, p, w.dir);
     setGaze(g.x, g.y);
   }
-  if (now >= w.beatEnd) playBeat(nextBeat(w.kind, now - w.startedAt, w.used, recent, rng), now);
+  if (w.next && now - w.beatAt > WAIT.seenMs) {
+    const n = w.next;
+    w.next = null;
+    playBeat(n, now);
+  } else if (now >= w.beatEnd) playBeat(nextBeat(w.kind, now - w.startedAt, w.used, recent, rng), now);
+}
+
+/** The model has reached for something: remembering, looking it up, writing it down. */
+export function noteTool(name: string): void {
+  const b = toolBeat(name);
+  if (w && b && w.beat?.id !== b.id) w.next = b;
 }
 
 // ---- listening while the person is still talking ----
@@ -208,6 +221,7 @@ let nodAt = 0;
  */
 export function noteHearing(now = performance.now()): void {
   if (w) return;
+  gazeHeard();
   if (now - heardAt > 2500) {
     attend('listen');
     nodAt = now + 1800 + rng() * 1400;

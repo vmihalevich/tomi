@@ -1,5 +1,6 @@
 import { S, save } from '@/settings/store';
 import { metaOf, type Family } from '@/face/emotion-families';
+import { restingValence } from './company';
 
 /**
  * A mood that persists between moments, instead of a fresh coin flip every time.
@@ -11,7 +12,8 @@ import { metaOf, type Family } from '@/face/emotion-families';
  *   valence  −1 (bad) … +1 (good)
  *   arousal   0 (calm) … 1 (wound up)
  *
- * Both decay toward neutral with a half-life of about half an hour, so a mood colours the
+ * Both decay with a half-life of about half an hour toward rest, and rest itself leans to what
+ * is left of the day (`company.ts`): a mood colours the
  * next few minutes and then fades — which is roughly how a mood behaves, and, more
  * importantly, means nothing gets stuck.
  *
@@ -50,11 +52,12 @@ export function loadAffect(): void {
   const decay = Math.pow(0.5, Math.max(0, age) / AFFECT.halfLifeMs);
   const rest = AFFECT.restArousal;
   state = {
-    valence: clamp(...AFFECT.valenceRange, (raw.valence ?? 0) * decay),
+    valence: clamp(...AFFECT.valenceRange, ease(raw.valence ?? 0, restingValence(), decay)),
     arousal: clamp(...AFFECT.arousalRange, rest + ((raw.arousal ?? rest) - rest) * decay),
   };
 }
 
+const ease = (v: number, to: number, decay: number): number => to + (v - to) * decay;
 const clamp = (lo: number, hi: number, v: number): number => Math.max(lo, Math.min(hi, v));
 
 /** Something happened. Small numbers: a single event should tint the mood, not set it. */
@@ -92,7 +95,7 @@ export function stepAffect(now: number): void {
   lastStep = now;
   const decay = Math.pow(0.5, dt / AFFECT.halfLifeMs);
   const rest = AFFECT.restArousal;
-  state.valence *= decay;
+  state.valence = ease(state.valence, restingValence(), decay);
   state.arousal = rest + (state.arousal - rest) * decay;
 }
 

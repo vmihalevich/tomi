@@ -119,6 +119,8 @@ export async function apiStream<T = any>(
   path: string, opts: RequestInit, onText: (text: string) => void,
   /** `mood` {name}: the reply's first emotion, sent once the model has written it; a server without it never sends one */
   onMood?: (name: string) => void,
+  /** `tool` {name}: a lookup has started */
+  onTool?: (name: string) => void,
 ): Promise<T> {
   const r = await send(path, { ...opts, headers: { accept: 'text/event-stream', ...opts.headers } });
   if (!r.ok || !r.body || !(r.headers.get('content-type') ?? '').startsWith('text/event-stream')) return readJson<T>(r);
@@ -140,6 +142,7 @@ export async function apiStream<T = any>(
     try { j = JSON.parse(data); } catch { return; }
     if (event === 'text' && typeof j?.text === 'string') onText(j.text);
     else if (event === 'mood' && typeof j?.name === 'string') onMood?.(j.name);
+    else if (event === 'tool' && typeof j?.name === 'string') onTool?.(j.name);
     else if (event === 'done') result = { ok: true, data: j as T };
     else if (event === 'error') {
       result = { ok: false, error: new ApiError(j?.error ?? 'stream error', Number(j?.status) || 502, typeof j?.code === 'string' ? j.code : '') };

@@ -103,11 +103,6 @@ function announce(r: Reply): Reply {
 }
 
 /**
- * Parse and validate. Anything the model invents — unknown emotion, unknown scene, a
- * settings key outside the allow-list — is dropped here rather than trusted downstream.
- * A reply that isn't JSON at all degrades to plain text, so a dumb model still works.
- */
-/**
  * A model now and then drops the opening `{"text":"` and writes the text bare, with the rest of
  * the object after it. Showing that verbatim puts `",` and the JSON tail on screen, so split it
  * at the first known key and parse the tail on its own.
@@ -125,7 +120,30 @@ function mendBrokenReply(raw: string): Record<string, unknown> | null {
   return { ...rest, text: said };
 }
 
-export function parseReply(raw: string): Reply {
+/** The model's object, mended if it can be; null when there is none. */
+function fields(text: string): Record<string, unknown> | null {
+  let j: unknown;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    j = mendBrokenReply(text);
+  }
+  return typeof j === 'object' && j !== null ? (j as Record<string, unknown>) : null;
+}
+
+/** The same reply with other words: what the person had heard before they cut in. */
+export const withText = (raw: string, text: string | null): string =>
+  JSON.stringify({ ...fields(stripFences(raw)), text });
+
+/** Parse a reply that will be shown, and tell the observers. */
+export const parseReply = (raw: string): Reply => announce(readReply(raw));
+
+/**
+ * Parse and validate. Anything the model invents — unknown emotion, unknown scene, a
+ * settings key outside the allow-list — is dropped here rather than trusted downstream.
+ * A reply that isn't JSON at all degrades to plain text, so a dumb model still works.
+ */
+export function readReply(raw: string): Reply {
   const text = stripFences(raw);
   const fallback: Reply = {
     text: stripEmoji(text).slice(0, 300),
@@ -140,15 +158,8 @@ export function parseReply(raw: string): Reply {
     next: null,
   };
 
-  let j: Record<string, unknown>;
-  try {
-    j = JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    const mended = mendBrokenReply(text);
-    if (!mended) return announce(fallback);
-    j = mended;
-  }
-  if (typeof j !== 'object' || j === null) return announce(fallback);
+  const j = fields(text);
+  if (!j) return fallback;
 
   // legacy single-emotion shape from older prompts
   // `face` is the first reaction written ahead of the text; it stands in when the list is missing
@@ -169,7 +180,7 @@ export function parseReply(raw: string): Reply {
 
   const act = typeof j.act === 'string' && isChoreoId(j.act) ? j.act : null;
 
-  return announce({
+  return {
     text: j.text === null ? '' : stripEmoji(String(j.text ?? '')).slice(0, 300),
     emotions,
     overlays: overlays(j.overlays),
@@ -184,5 +195,5 @@ export function parseReply(raw: string): Reply {
     remember: j.remember ? String(j.remember).slice(0, 200) : null,
     choices: choices(j.choices),
     next: typeof j.next === 'string' ? j.next.slice(0, 12) : null,
-  });
+  };
 }

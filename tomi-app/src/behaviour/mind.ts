@@ -4,13 +4,14 @@ import { getEmotion } from '@/face/state';
 import { metaOf } from '@/face/emotion-families';
 import { micLevel } from '@/audio/level';
 import { cameraPresence, type Presence } from '@/platform/camera';
-import { claimFace } from './index';
+import { claimFace, noteGoodbye } from './index';
 import { PRIORITY } from './priority';
 import { pickMember, type Cue } from './emotion-flow';
 import { attend, settleAfterSequence } from './mood-hold';
 import { nudge } from './affect';
 import { lookInAllowed, noteLookIn } from './autonomous';
 import { signals, typingNow } from './signals';
+import { companyHears } from './company';
 import { toneOf, type Tone } from './appraise';
 import {
   createMind, feel, think, intent, feeling, reconcile,
@@ -51,6 +52,7 @@ const nudges: Record<Tone, [number, number]> = {
 /** The person's message, read for tone before the model answers. Not kept. */
 export function mindHears(text: string): void {
   addressedAt = 0;
+  if (companyHears(text)) noteGoodbye();
   const tone = toneOf(text);
   if (!tone) return;
   feel(mind, { type: 'tone', tone });

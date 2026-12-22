@@ -71,6 +71,9 @@ export const BODY_KINDS: Record<BodyKind, number> = {
   yawn: 3, stretch: 2, sneeze: 1.5, toot: 0.7, ponder: 2.5, hum: 2, daydream: 2,
 };
 
+/** Not for somebody who has just told something painful. */
+const LIGHT: ReadonlySet<string> = new Set(['joke', 'silly', 'advice', 'wisdom', 'toot', 'hum']);
+
 /**
  * A weighted draw that never repeats the previous kind. Advice is for the daytime; at night
  * the sillier and softer kinds fit, and the morning is no time for a fart.
@@ -80,9 +83,10 @@ export function pickKind<K extends string>(
   last: string | null,
   r: Rand,
   hour: number,
+  gentle = false,
 ): K {
   const adjust = (k: string, w: number): number => {
-    if (k === last) return 0;
+    if (k === last || (gentle && LIGHT.has(k))) return 0;
     if (k === 'advice' && (hour < 8 || hour >= 22)) return 0;
     if (k === 'toot' && hour < 10) return 0;
     if ((k === 'yawn' || k === 'daydream') && (hour >= 22 || hour < 7)) return w * 1.8;

@@ -62,6 +62,7 @@ npm run check:reading          # reading trainer: word timing and speed progress
 npm run check:flow             # emotion flow: how one feeling moves into the next
 npm run check:life             # own life: room listening and what Tomi schedules for itself
 npm run check:mind             # local affect model and the history window
+npm run check:alive            # eyes, delivery, waiting looks, goodbyes and the mood of the day
 npm run check:face             # face probes: every emotion, stroke floor, blends of emotion pairs
 npm run check:face:full        # ~5 min: every variant pair; run before a large face change
 npm run check:dead             # knip: unused files, exports and dependencies (knip.ts)

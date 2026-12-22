@@ -7,9 +7,12 @@ import { tokenize, type Token } from '@/reading/tokens';
 import { intervals } from '@/reading/pace';
 import { readingBase } from '@/reading/progress';
 import { langTag } from '@/i18n';
-import { renderTyped, renderWord, captionHeight, typeMs, TYPE_MS, type TextMode } from './typewriter';
+import { renderTyped, renderWord, captionHeight, type TextMode } from './typewriter';
 import { announce } from './a11y';
 import { stage } from '@/core/layout';
+import {
+  beginLine, breakLine, endLine, sayTyped, sayWord, seekLine, tickAfterLine, wordsRunning,
+} from '@/behaviour/delivery';
 
 /** `word` = one word at a time at the reading speed (settings `replyMode`), then `hold` */
 type Phase = 'type' | 'word' | 'hold';
@@ -17,8 +20,7 @@ type Phase = 'type' | 'word' | 'hold';
 const R = {
   text: '',
   ch: 0,
-  /** the reveal position with its fraction, and the frame it was last advanced on */
-  chf: 0,
+  /** the frame the reveal was last advanced on */
   last: 0,
   t: 0,
   phase: 'type' as Phase,
@@ -46,12 +48,6 @@ const R = {
 
 /** how long a dimmed reply takes to clear for the next one, ms */
 const GHOST_MS = 320;
-/**
- * A streamed reveal speeds up by its backlog over this many ms on top of `TYPE_MS`: a model
- * writes 50-100 characters a second and typing at 24 ms fell seconds behind it. This keeps the
- * reveal ~0.15 s behind the stream and sweeps a short reply that lands whole in ~0.4 s.
- */
-const CATCH_MS = 200;
 
 /**
  * Word by word only when nothing else sets the pace: a spoken reply is typed, because the
@@ -105,7 +101,6 @@ function begin(text: string, pinned = false, stream = false): void {
   R.echo = false;
   R.text = text;
   R.ch = 0;
-  R.chf = 0;
   R.last = now;
   R.t = now;
   R.stream = stream;
@@ -116,6 +111,7 @@ function begin(text: string, pinned = false, stream = false): void {
   R.capH = null;
   // the new reply waits for the old one to clear (`ch` stays 0 until `R.t`)
   if (R.ghost) R.t += GHOST_MS;
+  beginLine(now);
   app.chatActive = true;
 }
 
@@ -149,18 +145,13 @@ export function streamAnswer(text: string, done = false): void {
   const live = app.chatActive && R.stream && R.text !== '';
   if (live && text !== R.text && R.text.startsWith(text)) {
     R.text = text;
-    R.chf = Math.min(R.chf, text.length);
+    if (R.phase === 'type') seekLine(Math.min(R.ch, text.length));
     R.capH = null;
   } else if (!live || !text.startsWith(R.text)) begin(text, false, true);
   else if (text !== R.text) {
     R.text = text;
     R.capH = null; // caption or column follows the text as it grows
     if (R.phase === 'word') extendWords(text, !done);
-    else if (R.phase === 'hold') {
-      // typing had caught up and was holding: resume at the same character, not from zero
-      R.phase = 'type';
-      R.last = performance.now();
-    }
   }
   R.more = !done;
   if (done) {
@@ -180,9 +171,35 @@ export function replyMakesWay(): void {
 const briefMs = (chars: number): number => 1200 + chars * 45;
 
 export function hideAnswer(): void {
+  breakLine();
   app.chatActive = false;
   R.pinned = false;
   R.echo = false;
+}
+
+/**
+ * The person spoke over the reply: it stops at the word it has reached. Returns what was said,
+ * '' when nothing was yet.
+ */
+export function cutReply(): string {
+  if (!app.chatActive || !R.stream || R.phase === 'hold') return '';
+  const at = R.phase === 'word' ? (R.words[R.wi]?.end ?? 0) : R.ch;
+  const full = R.text;
+  let said = full.slice(0, at);
+  if (at < full.length && /[\p{L}\p{N}]/u.test(full[at])) said = said.replace(/[\p{L}\p{N}]+$/u, '');
+  said = said.replace(/[\s,;:]+$/, '');
+  breakLine();
+  R.more = false;
+  if (!said) {
+    app.chatActive = false;
+    return '';
+  }
+  R.text = said === full ? full : `${said}\u2014`;
+  R.ch = R.text.length;
+  R.phase = 'hold';
+  R.t = performance.now();
+  R.capH = null;
+  return R.text;
 }
 
 /**
@@ -222,17 +239,21 @@ export function drawReply(
     if (app.speaking) {
       // the voice started after all: carry on typing from the word that was up
       R.phase = 'type';
-      R.chf = R.words[R.wi]?.start ?? 0;
+      seekLine(R.words[R.wi]?.start ?? 0);
       R.last = now;
     } else {
       const el = now - R.t;
+      const was = R.wi;
       while (R.wi < R.ends.length && R.ends[R.wi] <= el) R.wi++;
+      if (R.wi > was) sayWord(full, R.words[was].start, R.words[R.wi]?.start ?? full.length, now);
+      if (now >= R.t) wordsRunning(R.wi >= R.words.length, now);
       if (R.wi >= R.words.length) {
         if (R.more) R.wi = Math.max(0, R.words.length - 1);
         else {
           R.phase = 'hold';
           R.ch = full.length;
           R.t = now;
+          endLine(now);
         }
       }
     }
@@ -242,16 +263,16 @@ export function drawReply(
     if (now >= R.t) {
       // capped, so the first frame after a hidden tab does not dump the reply at once
       const dt = Math.min(100, now - Math.max(R.last, R.t));
-      const rate = 1 / TYPE_MS + (R.stream ? Math.max(0, full.length - R.chf) / CATCH_MS : 0);
-      R.chf = Math.min(full.length, R.chf + dt * rate);
+      R.ch = sayTyped(full, now, dt, R.more, !c) | 0;
     }
     R.last = now;
-    R.ch = R.chf | 0;
-    if (R.ch >= full.length) {
+    if (R.ch >= full.length && !R.more) {
       R.phase = 'hold';
       R.t = now;
+      endLine(now);
     }
   } else if (R.phase === 'hold') {
+    tickAfterLine(now);
     // speaking, onboarding and login questions, and a reply still arriving, keep the text up
     if (app.speaking || R.pinned || R.more) R.t = now;
     else if (R.brief) {
@@ -279,7 +300,7 @@ export function drawReply(
   if (now < R.t) return;
   if (R.phase === 'word') {
     // nothing whole has arrived yet
-    if (R.words[R.wi]) renderWord(c, full, R.words[R.wi], R.ends[R.ends.length - 1] ?? typeMs(full), mode);
+    if (R.words[R.wi]) renderWord(c, R.words[R.wi], mode);
   }
-  else renderTyped(c, full, R.ch, now, true, mode);
+  else renderTyped(c, full, R.ch, now, true, mode, true);
 }

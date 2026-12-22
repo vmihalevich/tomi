@@ -247,7 +247,8 @@ function transition(from: Mood, cue: Cue, ctx: FlowContext): Step[] {
       const hub = pickMember(FLOW.hub, {
         maxI: 2, prefI: 1,
         valence: (cur.meta.valence + to.valence) / 2, arousal: (cur.meta.arousal + to.arousal) / 2,
-        exclude: ctx.transient,
+        // its eyes wander off, which mid-conversation says "I am not listening"
+        exclude: (n) => n === 'DISTRACTED' || Boolean(ctx.transient?.(n)),
       }, ctx.rng);
       const hm = hub ? moodOf(hub) : undefined;
       if (hub && hm) {

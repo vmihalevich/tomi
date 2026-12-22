@@ -243,6 +243,8 @@ function noteTap(): void {
  * this is for deciding what the face does next, not a second transcript.
  */
 export function noteUserTurn(text: string, opts: { voice?: boolean } = {}): void {
+  // sent: there is nothing being written any more
+  typingUntil = 0;
   noteTurn();
   shapeOfTurn(text, opts.voice === true, performance.now());
 }

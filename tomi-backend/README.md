@@ -14,8 +14,10 @@ npm run db:up             # Postgres in Docker, port 5433
 npm run migrate
 npm run create-admin -- you@example.com 'a long password'
 npm run dev               # http://localhost:3580
-npm run smoke             # 757 checks with no Docker, on an embedded Postgres
-npm run eval              # scripted dialogues against the prompt; --live asks a real model (paid)
+npm run smoke             # 779 checks with no Docker, on an embedded Postgres
+npm run eval              # scripted dialogues against the prompt, offline
+npm run eval -- --live    # the price of asking a real model; add --yes to pay it, --cap=0.25 stops it, --only=^m- picks
+npm run dev:stub          # the whole server with a scripted model: no key, no Docker, no cost
 ```
 
 The admin panel comes up separately: `cd ../admin-app && npm run dev` (port 5174).

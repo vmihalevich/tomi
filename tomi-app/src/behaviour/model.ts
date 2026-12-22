@@ -31,6 +31,8 @@ export const SLEEP = {
   /** night wraps midnight: from `nightFrom` on, or before `nightTo` */
   nightFrom: 22,
   nightTo: 6,
+  /** after a goodbye at night: this long, up to twice that */
+  goodbyeMs: 75_000,
 } as const;
 
 /**
@@ -94,23 +96,11 @@ export const PRESENCE = {
   greetHoldMs: 2500,
 } as const;
 
-/**
- * Where the eyes look when nothing has claimed them, and how the plain macro-saccade is
- * scheduled — the numbers `behaviour/gaze.ts` reads rather than holds as its own literals.
- *
- * Not included: the self-directed `wander` glance's amplitude and interval, which stay in
- * `gaze.ts`. They are deliberately smaller and distinct — a glance off to a side reads
- * differently from either a cursor or a macro-saccade.
- */
+/** The eyes and the mouse cursor; everything else they do is in `gaze-model.ts`. */
 export const GAZE = {
-  /** the full pointer-follow / saccade range, before the run-time amplitude multiplier */
+  /** the full pointer-follow range, before the run-time amplitude multiplier */
   xMax: 11,
   yMax: 6,
-  /** next plain macro-saccade: `sacMinMs` … `sacMinMs + sacJitterMs` after the one before it */
-  sacMinMs: 1500,
-  sacJitterMs: 2200,
   /** how long after the last real pointermove the cursor still leads the eyes */
   pointerFreshMs: 4000,
-  /** how far ahead the saccade schedule is pushed while pointer-follow or wander owns the gaze */
-  sacDeferMs: 1600,
 } as const;
