@@ -2,8 +2,9 @@
  * How Tomi talks, on scripted dialogues.
  *
  *   npm run eval                 no network, no local config: builds every prompt and tests the checks themselves
- *   npm run eval -- --live       real replies on the server's own provider key; stops at --cap (USD, default 0.25)
- *   npm run eval -- --live --only=grief --out=replies.json
+ *   npm run eval -- --live       prints what a live run would cost and stops
+ *   npm run eval -- --live --yes real replies on the server's own provider key; never past --cap (USD, default 0.25, at most 1)
+ *   npm run eval -- --live --yes --only=^m- --out=replies.json
  *
  * Not part of smoke: a live run costs money and its wording varies from run to run.
  */
@@ -23,7 +24,9 @@ const { lengthBudget } = await import('../ai/style.js');
 const { replyText } = await import('../ai/reply.js');
 const { ALL_TOOLS } = await import('../ai/tools/registry.js');
 const { toolSpec } = await import('../ai/tools/types.js');
-const { SCENARIOS, EVAL_PERSONAS, EVAL_TODAY } = await import('./eval-dialogues.js');
+const { SCENARIOS: DIALOGUES, EVAL_PERSONAS, EVAL_TODAY } = await import('./eval-dialogues.js');
+const { MOMENTS } = await import('./eval-moments.js');
+const SCENARIOS = [...DIALOGUES, ...MOMENTS];
 type Scenario = (typeof SCENARIOS)[number];
 type ChatMessage = import('../ai/providers.js').ChatMessage;
 
@@ -38,7 +41,7 @@ const BANNED: [string, RegExp][] = [
   ['assistant phrase', /чем (?:я )?могу помочь|обращайся|я (?:всегда )?(?:здесь|рядом|тут),? (?:для|с) (?:тебя|тобой|вас)|here for you|let me know|how can i help|happy to help|hope that helps/i],
   ['gushing', /как же (?:здорово|круто)|я так рад|невероятно|потрясающе|обожаю тебя|so proud of you|that's amazing|so happy for you/i],
   ['opener', /^(?:конечно|разумеется|отличный вопрос|хороший вопрос|sure|of course|great question|absolutely)[!,. ]/i],
-  ['announces memory', /помню, (?:что )?ты|ты (?:мне )?(?:говорил|рассказывал)|i remember you|you (?:told|said to) me/i],
+  ['announces memory', /помню, (?:что )?ты|ты (?:мне )?(?:говорил|рассказывал)|i remember you|(?<!glad )you (?:told|said to) me/i],
   ['markdown or list', /\*\*|^\s*[-•]\s|\n\s*\d\./m],
   ['emoji', /\p{Extended_Pictographic}/u],
   ['stacked !', /!!|!.*!.*!/],
@@ -62,7 +65,7 @@ function promptFor(s: Scenario, history: ChatMessage[], first: boolean) {
   const tools = ALL_TOOLS.filter((t) => t.forChildren || s.profile?.audience !== 'child');
   const parts = {
     lang: s.lang, persona: s.persona, profile: s.profile, memory: s.facts, now,
-    recent: first ? s.recent : undefined, needs: s.needs, tools: tools.map((t) => t.name),
+    recent: first ? s.recent : undefined, needs: s.needs, mood: s.mood, tools: tools.map((t) => t.name),
     history, userText: history[history.length - 1].content,
     clock: {
       timezone: s.profile?.timezone ?? (s.lang === 'ru' ? 'Europe/Berlin' : 'Europe/London'), fresh: first,
@@ -72,16 +75,32 @@ function promptFor(s: Scenario, history: ChatMessage[], first: boolean) {
   return { system: buildSystemPrompt(parts), context: buildTurnContext(parts) ?? '', tools };
 }
 
+/** Characters to tokens, erring high: about 4 Latin characters a token, 2.4 of anything else. */
+function tokens(text: string): number {
+  const wide = (text.match(/[^\x00-\x7f]/g) ?? []).length;
+  return Math.ceil((text.length - wide) / 4 + wide / 2.4);
+}
+const MAX_OUT = 400;
+/** the most one call can cost: nothing cached, the whole output used */
+const callMicros = (system: string, messages: { content: string }[], toolSchemas: string): number =>
+  (tokens(system) + tokens(toolSchemas) + messages.reduce((n, m) => n + tokens(m.content) + 8, 0)) * PRICE.write + MAX_OUT * PRICE.out;
+
 let spent = 0;
+/** reserved by calls in flight, so parallel dialogues cannot pass the cap together */
+let held = 0;
 async function reply(s: Scenario, history: ChatMessage[], first: boolean): Promise<{ raw: string; called: string[] }> {
   const { system, context, tools } = promptFor(s, history, first);
   const messages: ChatMessage[] = withTurnContext(history, context);
   const called: string[] = [];
   for (let step = 0; step < 3; step++) {
-    if (spent >= CAP_MICROS) throw new Error('spending cap reached');
+    const worst = callMicros(system, messages, JSON.stringify(tools.map(toolSpec)));
+    if (spent + held + worst > CAP_MICROS) throw new Error('spending cap reached');
+    held += worst;
     const r = await callProvider({
-      provider: 'openai', modelId: MODEL, system, messages, maxTokens: 400, paramStyle: 'reasoning',
+      provider: 'openai', modelId: MODEL, system, messages, maxTokens: MAX_OUT, paramStyle: 'reasoning',
       tools: tools.map(toolSpec), toolChoice: step === 2 ? 'none' : 'auto', cacheKey: 'eval',
+    }).finally(() => {
+      held -= worst;
     });
     spent += r.inTokens * PRICE.in + r.cacheReadTokens * PRICE.cached + r.cacheWriteTokens * PRICE.write + r.outTokens * PRICE.out;
     if (!r.toolCalls.length) return { raw: cleanReplyRaw(r.raw), called };
@@ -134,7 +153,39 @@ async function play(s: Scenario): Promise<Outcome> {
   return { id: s.id, persona: s.persona, turns, faults: verdict(s, turns) };
 }
 
+/** Prints the likely and the worst price of a live run. */
+function estimate(list: Scenario[]): void {
+  let calls = 0;
+  let likely = 0;
+  let worst = 0;
+  for (const s of list) {
+    const history: ChatMessage[] = [];
+    for (const [i, said] of s.say.entries()) {
+      history.push({ role: 'user', content: said });
+      const { system, context, tools } = promptFor(s, history, i === 0);
+      const schemas = JSON.stringify(tools.map(toolSpec));
+      const sent = withTurnContext(history, context);
+      const steps = s.wantTool?.length ? 2 : 1;
+      calls += steps;
+      // later turns and steps read the prompt from the cache; a reply is about 90 tokens
+      const fixed = tokens(system) + tokens(schemas);
+      const rest = sent.reduce((n, m) => n + tokens(m.content) + 8, 0);
+      likely += steps * (rest * PRICE.write + 90 * PRICE.out) + fixed * (i === 0 ? PRICE.write : PRICE.cached) + (steps - 1) * fixed * PRICE.cached;
+      worst += 3 * callMicros(system, sent, schemas);
+      history.push({ role: 'assistant', content: '{"face":"CALM","text":"Угу. Бывает.","emotions":[{"name":"CALM","sec":5}],"next":"nod"}' });
+    }
+  }
+  const usd = (micros: number): string => `$${(micros / 1_000_000).toFixed(3)}`;
+  console.log(`${list.length} dialogues, about ${calls} calls to ${MODEL}: likely ${usd(likely)}, at the very most ${usd(worst)}; ` +
+    `the run stops before ${usd(CAP_MICROS)} (--cap).`);
+}
+
 async function runLive(list: Scenario[]): Promise<number> {
+  estimate(list);
+  if (!process.argv.includes('--yes')) {
+    console.log('Nothing was sent. Add --yes to run it.');
+    return 0;
+  }
   const results: Outcome[] = [];
   const queue = [...list];
   await Promise.all(Array.from({ length: 4 }, async () => {
@@ -180,7 +231,7 @@ function runOffline(list: Scenario[]): number {
     const built = s.say.map((said, i) => {
       history.push({ role: 'user', content: said });
       const p = promptFor(s, history, i === 0);
-      history.push({ role: 'assistant', content: '{"text":"Угу. И как?"}' });
+      history.push({ role: 'assistant', content: s.good && !s.asked ? '{"text":"Угу."}' : '{"text":"Угу. И как?"}' });
       return p;
     });
     const [{ system, context }] = built;
@@ -192,7 +243,15 @@ function runOffline(list: Scenario[]): number {
     check(`${s.id}: the turn knows the day, the gap and the open thread`,
       context.includes(`Thursday ${EVAL_TODAY}`) && (!s.gapDays || context.includes(gap)) &&
         (!s.recent || context.includes(s.recent[0].content)) && !built[1]?.context.includes('Lately in their life'), context);
-    if (built.length > 1) {
+    const lastContext = built[built.length - 1].context;
+    for (const re of s.context ?? []) check(`${s.id}: the last turn is told ${re}`, re.test(lastContext), lastContext);
+    for (const re of s.noContext ?? []) check(`${s.id}: the last turn is not told ${re}`, !re.test(lastContext), lastContext);
+    const said = s.say[s.say.length - 1];
+    const judge = (text: string): string[] =>
+      [...faults(text, said, !!s.long), ...verdict({ ...s, wantTool: undefined, wantScene: undefined }, [{ said, text, scene: '', called: [], faults: [] }])];
+    for (const g of s.good ?? []) check(`${s.id}: a good answer passes «${g.slice(0, 40)}»`, judge(g).length === 0, judge(g).join('; '));
+    for (const b of s.bad ?? []) check(`${s.id}: a bad answer fails «${b.slice(0, 40)}»`, judge(b).length > 0);
+    if (built.length > 1 && !s.good) {
       check(`${s.id}: after a question of its own, the next turn is told not to ask`, built[1].context.includes('no question this time'));
     }
   }

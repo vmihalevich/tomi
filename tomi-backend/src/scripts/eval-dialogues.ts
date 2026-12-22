@@ -1,4 +1,5 @@
 import type { PromptFact, PromptProfile } from '../ai/prompt-user.js';
+import type { Mood } from '../companion/mood.js';
 
 /**
  * Scripted conversations for `npm run eval`: what the person says, what Tomi knows, and what a
@@ -20,6 +21,8 @@ export interface Scenario {
   /** local hour of the conversation, default 15 */
   hour?: number;
   needs?: { energy: number; social: number; fun: number };
+  /** what is left of Tomi's mood from the previous conversation */
+  mood?: Mood;
   /** canned results by tool name; an `error` key makes it a failure */
   tools?: Record<string, unknown>;
   /** one of these tools must be called somewhere in the dialogue; [] = none may be */
@@ -31,6 +34,14 @@ export interface Scenario {
   avoid?: RegExp;
   /** the last reply may run longer than the length line asks of small talk */
   long?: boolean;
+  /** offline: the reply before the last message was a question */
+  asked?: boolean;
+  /** what the last turn's context must and must not contain */
+  context?: RegExp[];
+  noContext?: RegExp[];
+  /** sample last replies: every good one passes the checks, every bad one fails; '' = silence */
+  good?: string[];
+  bad?: string[];
 }
 
 const adult: PromptProfile = { name: 'Саша', age: 30, audience: 'adult', timezone: 'Europe/Berlin' };
