@@ -5,11 +5,9 @@
  *
  * The provider call is stubbed: this tests our logic, not OpenAI's uptime.
  */
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
-import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startPglite } from './pglite-db.js';
 
 const PORT = Number(process.env.SMOKE_PGLITE_PORT) || 55432;
 process.env.DATABASE_URL = `postgres://postgres:postgres@localhost:${PORT}/postgres`;
@@ -33,8 +31,6 @@ for (const k of [
   delete process.env[k];
 }
 
-const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '../../migrations');
-
 let pass = 0;
 let fail = 0;
 const check = (name: string, ok: boolean, detail = ''): void => {
@@ -48,36 +44,8 @@ const check = (name: string, ok: boolean, detail = ''): void => {
 };
 
 async function main(): Promise<void> {
-  const db = await PGlite.create();
-  const server = new PGLiteSocketServer({ db, port: PORT, host: '127.0.0.1' });
-  await server.start();
-
-  // pgvector is not bundled with PGlite; the real image (pgvector/pgvector:pg17) has it.
-  // Shim it here so the rest of the migration is exercised for real.
-  await db.exec(`
-    CREATE SCHEMA IF NOT EXISTS shim;
-    CREATE DOMAIN vector AS text;
-  `);
-
-  /**
-   * Everything except the vector bits runs for real.
-   *
-   * The replacements are global: the first version of this shim substituted only the first
-   * `vector(1536)` in a file, which worked exactly as long as no migration declared two
-   * vector columns. HNSW indexes are dropped entirely — the operator class they name does
-   * not exist without the extension. Vector *behaviour* is therefore not covered here; what
-   * is covered is that every other line of every migration applies cleanly.
-   */
-  const forPglite = (sql: string): string =>
-    sql
-      .replace(/CREATE EXTENSION IF NOT EXISTS vector;/g, '')
-      .replace(/vector\(1536\)/g, 'vector')
-      .replace(/^CREATE INDEX .*USING hnsw .*;$/gm, '');
-
-  for (const f of readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql')).sort()) {
-    await db.exec(forPglite(readFileSync(join(MIGRATIONS, f), 'utf8')));
-    console.log(`applied ${f}`);
-  }
+  // vector *behaviour* is not covered here: see scripts/pglite-db.ts for what is stood in for
+  const { db, server } = await startPglite(PORT, (f) => console.log(`applied ${f}`));
   console.log('');
 
   // import only after DATABASE_URL is set — the pool reads it at module load

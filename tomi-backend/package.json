@@ -10,6 +10,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "create-admin": "tsx src/scripts/create-admin.ts",
     "dev": "tsx watch src/server.ts",
+    "dev:stub": "tsx src/scripts/dev-stub.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
