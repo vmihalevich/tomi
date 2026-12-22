@@ -41,8 +41,7 @@ const SITE_NAME = 'Tomi'
 // The social card's real size, typed once so the meta tags cannot describe another image.
 const OG = { url: `${SITE}/og.png`, width: 1200, height: 630 }
 
-// One author node for the whole estate: labs declares this same @id.
-const AUTHOR = { id: 'https://mihalevich.dev/#person', name: 'Vladimir Mihalevich', url: 'https://mihalevich.dev' }
+const AUTHOR = { id: 'https://nextwell.top/#organization', name: 'NextWell', url: 'https://nextwell.top' }
 
 // ---------------------------------------------------------------------------
 // languages
@@ -604,7 +603,7 @@ function llmsTxt(en, content) {
     'phone or a desktop can do is install the page itself as an app through the browser, which is',
     'a browser feature rather than a download, and each platform page below says how.',
     '',
-    `A personal project by ${AUTHOR.name} (${AUTHOR.url}). The site is published in ${LANGS.length}`,
+    `A ${AUTHOR.name} project (${AUTHOR.url}). The site is published in ${LANGS.length}`,
     `languages (${LANGS.join(', ')}) — English at the root, every`,
     'other language under its own prefix.',
     '',

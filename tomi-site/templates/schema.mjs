@@ -16,8 +16,7 @@
 // `@id` conventions match the rest of the estate: entities that belong to a page hang
 // off that page's own URL as fragments (`#page`, `#breadcrumbs`), entities that belong to
 // one localized copy of the site hang off that copy's root (`#website`, `#app`), and the
-// author is the one `@id` shared across every project — https://mihalevich.dev/#person,
-// the same node labs and Idea to Life point at.
+// author is the brand, https://nextwell.top/#organization.
 
 /** the page's own node, plus what it is part of and what it is about */
 function webPage(ctx, ids) {
@@ -176,7 +175,7 @@ export function graph(ctx) {
       ...(crumbs ? [crumbs] : []),
       ...(faq ? [faq] : []),
       application(ctx, ids),
-      { '@type': 'Person', '@id': author.id, name: author.name, url: author.url },
+      { '@type': 'Organization', '@id': author.id, name: author.name, url: author.url },
     ],
   }
 }

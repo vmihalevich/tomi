@@ -217,8 +217,8 @@ be byte-identical. What does change per language is the title, the description a
 `SoftwareApplication`, the author, and a `BreadcrumbList` on the pages that have a trail.
 Every human-readable value in it is a string the page already shows, and the serializer
 `JSON.parse`s its own output before returning it, because a graph with a trailing comma
-fails silently everywhere else. The author is the one `@id` shared across the estate —
-`https://mihalevich.dev/#person`, the same node labs and Idea to Life point at.
+fails silently everywhere else. The author is the brand,
+`https://nextwell.top/#organization`.
 
 Three things it will not emit, and none of the reasons is stylistic:
 

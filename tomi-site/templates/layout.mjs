@@ -127,7 +127,7 @@ function footer(ctx) {
     <a href="${TA(urls.home)}">${T(t.nav.home)}</a>
     <a href="${TA(urls.download)}">${T(t.nav.download)}</a>
     <a href="${TA(urls.app)}">${T(t.nav.app)}</a>
-    <a href="https://mihalevich.dev" rel="me">mihalevich.dev</a>
+    <a href="https://nextwell.top">nextwell.top</a>
   </nav>
   <p class="foot-made">${T(t.footer.made)}</p>
 </footer>`
