@@ -98,7 +98,7 @@ async function reply(s: Scenario, history: ChatMessage[], first: boolean): Promi
     held += worst;
     const r = await callProvider({
       provider: 'openai', modelId: MODEL, system, messages, maxTokens: MAX_OUT, paramStyle: 'reasoning',
-      tools: tools.map(toolSpec), toolChoice: step === 2 ? 'none' : 'auto', cacheKey: 'eval',
+      tools: tools.map(toolSpec), toolChoice: step === 2 ? 'none' : 'auto', cacheKey: 'eval', json: true,
     }).finally(() => {
       held -= worst;
     });

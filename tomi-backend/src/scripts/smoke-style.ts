@@ -76,6 +76,11 @@ export async function styleSuite(check: Check, rawCall: Call, baseUrl: string): 
   check('filler: the streamed trim is cumulative-safe',
     trimLeading('Конечно! Пётр') === 'Пётр' && trimLeading('Конечно! Пётр Первый').startsWith(trimLeading('Конечно! Пётр')));
   const RAW = '{"face":"HAPPY","text":"Толстой.","emotions":[{"name":"HAPPY","sec":3}]}';
+  const twice = JSON.parse(cleanReplyRaw('Думаю о тостах. А ты? {"face":"COZY","text":"Думаю о тостах. А ты?","emotions":[{"name":"COZY","sec":5}],"next":"ponder"}'));
+  check('envelope: words said before the object are not said twice', twice.text === 'Думаю о тостах. А ты?' && twice.face === 'COZY');
+  check('envelope: an object without words takes the ones in front of it', JSON.parse(cleanReplyRaw('Бывает. {"face":"CALM","next":"nod"}')).text === 'Бывает.');
+  check('envelope: plain words become an object', JSON.parse(cleanReplyRaw('Damn. That hurts.')).text === 'Damn. That hurts.');
+  check('envelope: a half-written object is left for the client', cleanReplyRaw('Привет","next":"nod"}') === 'Привет","next":"nod"}');
   check('filler: a clean envelope stays byte-identical (it is the cached history)', cleanReplyRaw(RAW) === RAW);
   check('filler: a dirty envelope keeps its keys and loses the filler',
     JSON.parse(cleanReplyRaw('{"face":"HAPPY","text":"Конечно! Толстой.","next":"nod"}')).text === 'Толстой.' &&

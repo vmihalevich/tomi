@@ -6,6 +6,8 @@
  * an empty reply.
  */
 
+import { mendReplyRaw } from './reply.js';
+
 const B = '(?<![\\p{L}\\p{N}])';
 
 /** Stand-alone interjections: removed only when a "!" or "." makes them a sentence of their own. */
@@ -101,7 +103,8 @@ function stripFences(raw: string): string {
  * The reply envelope with its text cleaned. Byte-identical when nothing changed: the client
  * resends this as history, and a cached prefix needs the same bytes every turn.
  */
-export function cleanReplyRaw(raw: string): string {
+export function cleanReplyRaw(said: string): string {
+  const raw = mendReplyRaw(said);
   let j: unknown;
   try {
     j = JSON.parse(stripFences(raw));

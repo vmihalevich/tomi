@@ -360,6 +360,7 @@ chatRouter.post('/chat', async (req, res) => {
     reasoning: model.reasoning_floor,
     // a bare row id: groups one user's requests on a provider's cache without naming them
     cacheKey: `u${userId}`,
+    json: true,
     onText,
   };
 

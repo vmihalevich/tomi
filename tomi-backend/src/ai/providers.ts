@@ -74,6 +74,8 @@ export interface CallArgs {
   onText?: (raw: string) => void;
   /** absent or empty: the request body is byte-for-byte what it was before tools existed */
   tools?: ToolSpec[];
+  /** The prompt asks for one JSON object; hold the provider to it where it can be. */
+  json?: boolean;
   /** 'none' keeps the definitions (history may hold tool turns) but forbids a new call */
   toolChoice?: 'auto' | 'none';
   /** a tool loop hands each step what is left of the turn's budget */
@@ -878,6 +880,7 @@ export function openAiBody(a: CallArgs): Record<string, unknown> {
     }));
     body.tool_choice = a.toolChoice === 'none' ? 'none' : 'auto';
   }
+  if (a.json && a.provider === 'openai') body.response_format = { type: 'json_object' };
   if (a.provider === 'openrouter') Object.assign(body, reasoningForOpenRouter(a.reasoning));
   // Routing hints, each only where documented: xAI and DeepSeek get nothing they did not ask for.
   // OpenRouter's session_id pins the upstream from the first request (sticky routing).

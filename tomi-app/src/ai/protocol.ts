@@ -120,13 +120,25 @@ function mendBrokenReply(raw: string): Record<string, unknown> | null {
   return { ...rest, text: said };
 }
 
+/** The words said once in the open and then again inside the object: the object is the reply. */
+function embedded(raw: string): Record<string, unknown> | null {
+  const at = raw.search(/\{\s*"/), end = raw.lastIndexOf('}') + 1;
+  if (at <= 0 || end <= at) return null;
+  try {
+    const j = JSON.parse(raw.slice(at, end)) as Record<string, unknown>;
+    return { ...j, text: j.text === undefined ? raw.slice(0, at).trim() : j.text };
+  } catch {
+    return null;
+  }
+}
+
 /** The model's object, mended if it can be; null when there is none. */
 function fields(text: string): Record<string, unknown> | null {
   let j: unknown;
   try {
     j = JSON.parse(text);
   } catch {
-    j = mendBrokenReply(text);
+    j = embedded(text) ?? mendBrokenReply(text);
   }
   return typeof j === 'object' && j !== null ? (j as Record<string, unknown>) : null;
 }
