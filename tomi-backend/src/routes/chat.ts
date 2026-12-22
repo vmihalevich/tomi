@@ -25,6 +25,8 @@ import { fitHistory } from '../ai/history.js';
 import { stopwatch } from '../ai/turn-timing.js';
 import { recordEvent } from '../telemetry.js';
 import { NeedsSchema, saveNeeds } from '../companion/needs.js';
+import { MoodSchema } from '../companion/mood.js';
+import { aftermath } from '../ai/moment.js';
 import {
   modelForUser, modelsForUser, selectModel, reserve, settle, refillIfDue,
   OutOfCredits, RateLimited, DailyCapReached, NoModelAvailable, type Reservation,
@@ -94,6 +96,8 @@ const Body = z.object({
   image: z.string().max(MAX_IMAGE_B64).regex(/^\/9j\/[A-Za-z0-9+/]+={0,2}$/, 'image: base64 JPEG').optional(),
   /** Tomi's needs as the device has them: a turn-context line when low, and stored */
   needs: NeedsSchema.optional(),
+  /** what is left of Tomi's mood from earlier; one line on the first turn of a conversation, not stored */
+  mood: MoodSchema.optional().catch(undefined),
   /** Tomi speaks first (ai/initiative.ts): no user turn, never streamed, capped per day */
   initiative: InitiativeBody.optional(),
 }).refine((b) => b.initiative || b.messages.length > 0, {
@@ -206,6 +210,7 @@ chatRouter.post('/chat', async (req, res) => {
     history: body.messages,
     voice: body.voice,
     needs: body.needs,
+    mood: body.mood,
     seeing,
     extra: body.extra,
     userText: lastUser,
@@ -217,7 +222,7 @@ chatRouter.post('/chat', async (req, res) => {
   }
   const offeredIds = init ? facts.map((f) => f.id) : mem.offeredIds;
   const messages: ChatMessage[] = tidyTurns(init
-    ? initiativeMessages(body.messages, buildTurnContext(parts), initiativeInstruction(init, facts.map((f) => f.text)))
+    ? initiativeMessages(body.messages, buildTurnContext(parts), initiativeInstruction(init, facts.map((f) => f.text), aftermath(body.messages)))
     : withTurnContext(body.messages, buildTurnContext(parts)));
   if (seeing) attachImage(messages, { mime: 'image/jpeg', data: body.image! });
   const imageTokens = seeing ? VISION_IMAGE_TOKENS : 0;
@@ -376,6 +381,10 @@ chatRouter.post('/chat', async (req, res) => {
           location: audience === 'child' ? null : mem.profile.location ?? null,
           requestId: req.id ?? null,
         },
+        // names only, from the offered list: never arguments, never what came back
+        onTool: stream ? (name) => {
+          if (offered.some((t) => t.name === name)) send('tool', { name });
+        } : undefined,
       });
     } else {
       const r = await callProvider(callArgs);

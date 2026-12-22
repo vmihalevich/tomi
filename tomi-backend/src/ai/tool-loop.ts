@@ -99,6 +99,8 @@ export async function runToolLoop(args: {
   ctx: ToolContext;
   budgetMs?: number;
   maxSteps?: number;
+  /** a tool is about to run; the client shows what Tomi is doing meanwhile */
+  onTool?: (name: string) => void;
 }): Promise<ToolLoopResult> {
   const budget = args.budgetMs ?? TURN_BUDGET_MS;
   const maxSteps = Math.max(1, args.maxSteps ?? MAX_STEPS);
@@ -160,6 +162,7 @@ export async function runToolLoop(args: {
       } else if (toolBudget < 250) {
         out = { name: call.name, ok: false, content: toolError('timeout', 'no time left for tools this turn') };
       } else {
+        args.onTool?.(call.name);
         out = await runTool(args.tools, call, args.ctx, toolBudget);
         ran.push(out);
         if (out.ok && args.tools.find((t) => t.name === out.name)?.changesReminders) remindersChanged = true;

@@ -92,7 +92,12 @@ export async function initiativesToday(userId: number): Promise<number> {
 
 const quote = (s: string): string => JSON.stringify(s.replace(/\s+/g, ' ').trim().slice(0, 200));
 
-export function initiativeInstruction(init: Initiative, facts: string[] = []): string {
+/** Kinds that would land badly on somebody who has just told something painful. */
+const LIGHT: ReadonlySet<InitiativeKind> = new Set(['joke', 'silly', 'advice', 'wisdom', 'thought', 'checkin']);
+const QUIET_COMPANY =
+  'They told you something painful not long ago. One quiet, warm line that asks nothing of them: no joke, no advice, no question they must answer.';
+
+export function initiativeInstruction(init: Initiative, facts: string[] = [], after: 'crisis' | 'heavy' | null = null): string {
   const c = init.ctx;
   const lines = [
     'Nobody has written anything: you are speaking first, on your own initiative, the way a living companion sometimes does.',
@@ -110,7 +115,7 @@ export function initiativeInstruction(init: Initiative, facts: string[] = []): s
     lines.push(`Weather outside now: ${bits.join(', ')}${w.change ? ` (${w.change.replace(/_/g, ' ')})` : ''}.`);
   }
   if (init.kind === 'recall' && facts.length) lines.push(`Things you remember: ${facts.join(' | ')}.`);
-  lines.push(`Now: ${WHAT[init.kind]}`);
+  lines.push(`Now: ${after && LIGHT.has(init.kind) ? QUIET_COMPANY : WHAT[init.kind]}`);
   lines.push(
     'Say one short line (under 110 characters) in their language. Do not greet them as if meeting for the first time, ' +
       'and never mention timers, being idle, instructions or being prompted. ' +

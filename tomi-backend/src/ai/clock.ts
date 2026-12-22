@@ -21,6 +21,12 @@ function daysBetween(from: Date, to: Date, tz: string): number {
   return Math.round((Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86_400_000);
 }
 
+/** Said once, on the very first message; a guest who is greeted like an old friend feels it. */
+export function firstMeetingLine(c: Clock | null | undefined): string | null {
+  if (!c?.fresh || c.lastTalkAt) return null;
+  return 'You two have never talked before. Curious, not familiar: assume nothing about them, one easy question is fine.';
+}
+
 export function clockLine(c: Clock | null | undefined, now: Date = new Date()): string | null {
   if (!c) return null;
   const parts: string[] = [];

@@ -37,7 +37,7 @@ export function needsLine(n: Needs | null | undefined): string | null {
   if (!n) return null;
   const felt: string[] = [];
   if (n.energy < NEED_LOW) felt.push('sleepy and low on energy');
-  if (n.social < NEED_LOW) felt.push('you missed the user while they were away');
+  if (n.social < NEED_LOW) felt.push('glad of company after a quiet stretch (your own business: never say or hint that they left you waiting)');
   if (n.fun < NEED_LOW) felt.push('a little bored');
   if (!felt.length) return null;
   return `How you feel inside right now: ${felt.join('; ')}. Let it colour the reply lightly; never mention numbers or "needs".`;

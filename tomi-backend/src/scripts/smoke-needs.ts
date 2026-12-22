@@ -24,7 +24,7 @@ export async function needsSuite(check: Check, rawCall: Call): Promise<void> {
   check('needs: nothing is said while every need is fine', needsLine(fine) === null && needsLine(undefined) === null);
   const low = needsLine({ energy: 0.1, social: 0.2, fun: NEED_LOW });
   check('needs: low ones become one line, and a need exactly at the threshold is not low',
-    !!low && low.includes('sleepy') && low.includes('missed') && !low.includes('bored') && !/\d/.test(low), String(low));
+    !!low && low.includes('sleepy') && low.includes('glad of company') && !low.includes('missed') && !low.includes('bored') && !/\d/.test(low), String(low));
   const ctx = buildTurnContext({ lang: 'en', persona: 'default', needs: { energy: 0.1, social: 1, fun: 1 } });
   check('needs: the line rides in the turn context, not in system', !!ctx?.includes('sleepy'), String(ctx));
   check('needs: fine needs add no turn context at all',

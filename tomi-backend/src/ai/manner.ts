@@ -59,3 +59,12 @@ export function questionLine(messages: MannerTurn[]): string | null {
   if (!last || !/[?？؟]/.test(last)) return null;
   return 'Your last reply asked a question: no question this time.';
 }
+
+const opening = (s: string): string => /^[^\p{L}\p{N}]*([\p{L}\p{N}'’-]+)/u.exec(s)?.[1].toLowerCase() ?? '';
+
+/** Two of the last three replies opened on the same word: the tic people notice first. */
+export function openerLine(messages: MannerTurn[]): string | null {
+  const first = messages.filter((m) => m.role === 'assistant').slice(-3).map((m) => opening(replyText(m.content))).filter(Boolean);
+  const twice = first.find((w, i) => first.indexOf(w) !== i);
+  return twice ? `You keep opening with "${twice.slice(0, 24)}": start another way.` : null;
+}

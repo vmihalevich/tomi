@@ -99,6 +99,8 @@ const CHILD_RULE =
 const CHILD_STYLE_DENY = /^(?:address|swearing|running joke|lands well|annoys)$/i;
 
 /** An event stays alive this long past its date: that is when a friend asks how it went. */
+const SESSION_FACT_MS = 6 * 3600_000;
+const STATE_MS = 36 * 3600_000;
 const AFTERMATH_MS = 7 * 86_400_000;
 
 interface Extracted {
@@ -238,7 +240,8 @@ export function toCandidates(e: Extracted, opts: { child?: boolean } = {}): Fact
 
     // A "session" fact is short-term by definition: it belongs to the working state, and
     // giving it a few hours of validity keeps it out of the long-term store even if the
-    // model insisted it was a fact.
+    // model insisted it was a fact. A mood or a situation lives until the end of the next
+    // day, whatever the model called it, so "better than yesterday?" is possible.
     const temporal = String(f.temporal ?? 'permanent');
     let validTo: string | null = null;
     if (temporal === 'until') {
@@ -247,9 +250,8 @@ export function toCandidates(e: Extracted, opts: { child?: boolean } = {}): Fact
         validTo = new Date(Date.parse(validTo) + AFTERMATH_MS).toISOString();
       }
     }
-    else if (temporal === 'session' || kind === 'state') {
-      validTo = new Date(Date.now() + 6 * 3600_000).toISOString();
-    }
+    else if (kind === 'state') validTo = new Date(Date.now() + STATE_MS).toISOString();
+    else if (temporal === 'session') validTo = new Date(Date.now() + SESSION_FACT_MS).toISOString();
 
     out.push({
       kind,

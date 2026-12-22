@@ -1519,6 +1519,10 @@ async function main(): Promise<void> {
   const { humanSuite } = await import('./smoke-human.js');
   await humanSuite(check, call);
 
+  // ---- the moments that change an answer (smoke-moments.ts) ----
+  const { momentsSuite } = await import('./smoke-moments.js');
+  await momentsSuite(check, `http://127.0.0.1:${httpPort}`);
+
   // ---- camera frames: dialects, the vision flag, reserve, transcript (smoke-vision.ts) ----
   const { visionSuite } = await import('./smoke-vision.js');
   await visionSuite(check, call);
